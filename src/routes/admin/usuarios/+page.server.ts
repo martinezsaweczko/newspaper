@@ -9,6 +9,7 @@ import {
 	type AdminError
 } from '#lib/server/admin/users.ts';
 import { db, userCache } from '#lib/server/auth/index.ts';
+import { magazinesEnabled } from '#lib/server/library/index.ts';
 import type { UserRow, UserStatus } from '#lib/server/db/schema.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,7 +24,9 @@ const DONE: Record<AdminAction, (name: string) => string> = {
 	block: (n) => `${n} queda bloqueado y su sesión se ha cerrado.`,
 	unblock: (n) => `${n} puede volver a leer.`,
 	promote: (n) => `${n} ya es administrador.`,
-	demote: (n) => `${n} ya no es administrador.`
+	demote: (n) => `${n} ya no es administrador.`,
+	'allow-adult': (n) => `${n} ya puede ver las revistas para adultos.`,
+	'deny-adult': (n) => `${n} ya no verá las revistas para adultos.`
 };
 
 const ERRORS: Record<AdminError, string> = {
@@ -49,6 +52,7 @@ const view = (row: UserRow) => ({
 	email: row.email,
 	role: row.role,
 	status: row.status,
+	adultAllowed: row.adultAllowed,
 	/** ISO dates, formatted by the page with #lib/format/date.ts. */
 	registered: isoFromLocalDate(row.createdAt),
 	lastLogin: row.lastLoginAt ? isoFromLocalDate(row.lastLoginAt) : null
@@ -82,7 +86,16 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	const askedDelete = Number(url.searchParams.get('eliminar'));
 	const confirmDelete =
 		listed.some((r) => r.id === askedDelete) && askedDelete !== me ? askedDelete : null;
-	return { view: current, counts, rows: listed, me, notice, confirmDelete };
+	return {
+		view: current,
+		counts,
+		rows: listed,
+		me,
+		notice,
+		confirmDelete,
+		/** Show the adult-magazine permission only when there are magazines. */
+		adultSwitch: magazinesEnabled
+	};
 };
 
 export const actions: Actions = {
