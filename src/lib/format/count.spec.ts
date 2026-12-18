@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countFrontPages, formatCount, plural, standSummary } from './count.ts';
+import {
+	countFrontPages,
+	countIssues,
+	countMagazines,
+	formatCount,
+	plural,
+	rackSummary,
+	standSummary
+} from './count.ts';
 
 describe('plural', () => {
 	it('uses the singular only for one', () => {
@@ -53,5 +61,23 @@ describe('formatCount', () => {
 		expect(formatCount(12345)).toBe('12.345');
 		expect(formatCount(1284000)).toBe('1.284.000');
 		expect(plural(12000, 'lectura', 'lecturas')).toBe('12.000 lecturas');
+	});
+});
+
+describe('magazine counts', () => {
+	it('counts titles and issues', () => {
+		expect(countMagazines(1)).toBe('1 revista');
+		expect(countMagazines(7)).toBe('7 revistas');
+		expect(countIssues(1)).toBe('1 número');
+		expect(countIssues(0)).toBe('0 números');
+	});
+
+	it('says how many titles and how many are new', () => {
+		expect(rackSummary({ shown: 7, titles: 7, fresh: 2, q: '' })).toBe('7 revistas · 2 nuevas');
+		expect(rackSummary({ shown: 7, titles: 7, fresh: 1, q: '' })).toBe('7 revistas · 1 nueva');
+		expect(rackSummary({ shown: 1, titles: 1, fresh: 0, q: '' })).toBe('1 revista');
+		expect(rackSummary({ shown: 1, titles: 7, fresh: 1, q: 'hola' })).toBe(
+			'1 de 7 revistas · «hola»'
+		);
 	});
 });

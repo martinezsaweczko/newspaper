@@ -11,6 +11,7 @@ function scanned(file: string, slug: string, date: string, extra: Partial<Scanne
 		slug,
 		date,
 		dateSource: 'filename',
+		period: 'day',
 		copy: /\(\d\)\.pdf$/.test(file),
 		size: 100,
 		mtimeMs: 1,

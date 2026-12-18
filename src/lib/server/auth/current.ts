@@ -8,7 +8,15 @@ import { verifyAnySession } from './session.ts';
 
 /** A users.json account: always an approved admin. */
 export function localAdmin(name: string): CurrentUser {
-	return { id: null, kind: 'local', email: null, name, role: 'admin', status: 'approved' };
+	return {
+		id: null,
+		kind: 'local',
+		email: null,
+		name,
+		role: 'admin',
+		status: 'approved',
+		adult: true
+	};
 }
 
 export function fromRow(row: UserRow): CurrentUser {
@@ -18,7 +26,8 @@ export function fromRow(row: UserRow): CurrentUser {
 		email: row.email,
 		name: row.name || row.email,
 		role: row.role,
-		status: row.status
+		status: row.status,
+		adult: row.role === 'admin' || row.adultAllowed
 	};
 }
 

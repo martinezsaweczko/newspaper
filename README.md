@@ -122,6 +122,50 @@ logged and the last good mapping stays in use.
   the order of the file.
 - Avoid short, ambiguous patterns (a common word like `hoy` would catch unrelated titles).
 
+## Magazines
+
+Set `MAGAZINE_DIR` to a second shared folder and the stand gets a **Periódicos · Revistas** switch.
+The folder follows the same rules as the newspaper one (subfolders up to 4 deep, copies deduped,
+`ignore.json` applies).
+
+**Which magazine, which issue.** With `AI_BASE_URL` set, the AI reads each new file's name and the
+text of its first page and says the magazine's name (`Barron's - December 14, 2026.pdf` →
+«Barron's», with the titles already known offered so issues share one name) and the issue's date:
+a day for a weekly, a month for a monthly («Diciembre de 2026»), the first month of a double issue
+or season. With no month in its answer, the issue is filed under the month the file arrived (its
+mtime). Answers are kept per file in `magazine_files` and asked again only when the file changes;
+10 files a run, failures retried after 6 hours, the file name parsed meanwhile. Without the AI,
+names are parsed as for newspapers (month dates `12-26`, `2026-12`, `12-2026` at either end make a
+monthly), and a name without a date goes under the month the file arrived.
+
+- **`/revistas`** is the rack: each title once, by the cover of its newest issue, grouped under the
+  month of that issue, newest first, with a search. Titles whose newest issue reached the folder in
+  the last 7 days are marked «Nuevo» (none is when every title is that new, e.g. a first fill).
+- **`/revistas/<title>`** lists every issue of a title; a cover opens the same reader as a newspaper.
+- Magazines have no regions. Their ids start with `m.`, so the two folders never collide, and the
+  reading log records each opening with `collection = magazine`.
+
+### Adult titles
+
+Some magazines are for adults only. The flag is **per title**, in the `magazine_titles` table, and
+each reader has a switch:
+
+- **Who sees them.** Admins always do. A reader sees adult titles only when an admin turns on
+  «Permitir +18» for them in `/admin/usuarios` (the column `users.adult_allowed`). For everyone else
+  an adult title is gone: off the rack and back issues, and its `/thumb`, `/pdf` and `/leer` answer 404. If the flags cannot be read and none are cached, those readers see no magazines at all.
+- **Unclassified titles are shown to everyone** until someone decides (the operator's choice).
+- **The AI.** With `AI_BASE_URL` set, the app sends each new title's name and the text of the first
+  4 pages of its newest issue (`pdftotext`, at most 4000 characters; never the images, never anything
+  about the readers) to `POST {AI_BASE_URL}/chat/completions` and stores the answer (adult or not,
+  confidence, a one-line reason). It runs at start, every 60 s and on rack visits, after naming the
+  new files, 5 titles a run; a failed call is retried after 6 hours. Titles no longer in the folder
+  are dropped unless an admin decided them.
+- **The AI's answer applies at once**; nobody has to accept it. `/admin/revistas` lists the
+  titles under «Solo adultos», «Para todos» and «Sin clasificar» (no answer yet, e.g. the AI is off
+  or failed), each with the AI's answer and reason, and a button to move it to the other side. An
+  admin's choice is final: the AI never overwrites it. The Revistas tab counts the unclassified
+  titles.
+
 ## Ignore list (`ignore.json`)
 
 PDFs that are not newspapers (a CV, meeting minutes, a manual) can share the folder. On first start
@@ -143,6 +187,10 @@ request; a broken edit is logged and the last good list stays in use.
 | Variable                            | Default        | Meaning                                                                                                               |
 | ----------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `NEWSPAPER_DIR`                     | `./newspapers` | The shared folder of PDFs, subfolders included (read-only)                                                            |
+| `MAGAZINE_DIR`                      | —              | The shared folder of magazine PDFs (read-only). Unset: no magazines and no Revistas tab                               |
+| `AI_BASE_URL`                       | —              | An OpenAI-compatible API ending in `/v1` that classifies new magazine titles as adult or not. Unset: admins decide    |
+| `AI_API_KEY`                        | —              | Bearer key for `AI_BASE_URL`, when it needs one                                                                       |
+| `AI_MODEL`                          | `haiku`        | Model name sent to `AI_BASE_URL`                                                                                      |
 | `DATA_DIR`                          | `./data`       | `users.json`, `regions.json`, `ignore.json`, `thumbs/` (front-page cache)                                             |
 | `SESSION_SECRET`                    | —              | Cookie signing key, **required in production** (32+ characters). Development falls back to a fixed key with a warning |
 | `COOKIE_SECURE`                     | `false`        | `true` when served over https                                                                                         |
@@ -359,7 +407,7 @@ Exposed series (labels are low-cardinality: never users, emails, ids or file nam
 | `newspaper_thumbnail_renders_total`           | counter   | `result` = `hit` (disk cache), `miss` (rendered), `error`                                       |
 | `newspaper_thumbnail_render_duration_seconds` | histogram | `result`                                                                                        |
 | `newspaper_logins_total`                      | counter   | `result` = `success`, `failure`, `throttled`                                                    |
-| `newspaper_editions`                          | gauge     | editions found by the last folder scan                                                          |
+| `newspaper_editions`                          | gauge     | `collection` = `newspaper`, `magazine`: editions found by the last folder scan                  |
 | `newspaper_pdf_bytes_sent_total`              | counter   | PDF bytes streamed                                                                              |
 | `newspaper_page_views_total`                  | counter   | `route` (route id): 2xx GETs of HTML pages and their client-side navigations (`__data.json`)    |
 | `newspaper_editions_opened_total`             | counter   | `newspaper`, `region`, `kind` = `open`, `download`; the rows the reading log records (deduped)  |

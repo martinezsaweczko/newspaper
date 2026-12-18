@@ -1,5 +1,6 @@
 import { lstatSync, realpathSync, statSync, type Stats } from 'node:fs';
 import path from 'node:path';
+import type { Collection } from '../../types.ts';
 
 /** How many folders deep under the shared folder editions are read (`a/b/c/d/x.pdf`). */
 export const MAX_FOLDER_DEPTH = 4;
@@ -7,6 +8,27 @@ export const MAX_FOLDER_DEPTH = 4;
 /** Edition id: base64url of the file's `/`-separated path relative to the shared folder. */
 export function encodeId(relPath: string): string {
 	return Buffer.from(relPath, 'utf8').toString('base64url');
+}
+
+export type { Collection };
+
+/**
+ * Magazine ids carry this prefix before the base64url path. `.` is not in the base64url
+ * alphabet, so a prefixed id can never be read as a newspaper path, and newspaper ids (and the
+ * links and reading-log rows that hold them) stay what they were.
+ */
+const MAGAZINE_PREFIX = 'm.';
+
+/** The id of a file in one of the shared folders. */
+export function editionId(collection: Collection, relPath: string): string {
+	return collection === 'magazine' ? MAGAZINE_PREFIX + encodeId(relPath) : encodeId(relPath);
+}
+
+/** Which folder an id points into, and the id of the file inside it (unprefixed). */
+export function splitEditionId(id: string): { collection: Collection; fileId: string } {
+	return id.startsWith(MAGAZINE_PREFIX)
+		? { collection: 'magazine', fileId: id.slice(MAGAZINE_PREFIX.length) }
+		: { collection: 'newspaper', fileId: id };
 }
 
 export function decodeId(id: string): string | null {

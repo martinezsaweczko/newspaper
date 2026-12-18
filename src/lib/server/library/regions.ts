@@ -5,6 +5,8 @@ import { normalise } from './text.ts';
 
 /** Mastheads that match no region. Always listed first. */
 export const NATIONAL = 'Nacional';
+/** The region every magazine carries (logs, metrics, spans): magazines have no regions. */
+export const MAGAZINES = 'Revistas';
 
 export interface RegionConfig {
 	name: string;

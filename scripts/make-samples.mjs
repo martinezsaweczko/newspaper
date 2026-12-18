@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
  * Generate synthetic newspaper editions (hand-written minimal PDFs, no dependencies) into a flat
- * folder, default ./newspapers. Every headline and story is invented; real masthead names are only
- * used as text so the regions mapping can be exercised.
+ * folder, default ./newspapers, and synthetic magazine covers into ./magazines. Every headline and
+ * story is invented; real masthead names are only used as text so the regions mapping can be
+ * exercised. The magazine titles are invented too; one of them is written as an adult title so
+ * the classifier and the adult switch have something to hide.
  *
- *   node scripts/make-samples.mjs [target-dir]
+ *   node scripts/make-samples.mjs [newspaper-dir] [magazine-dir]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const target = path.resolve(process.argv[2] ?? 'newspapers');
+const magazineTarget = path.resolve(process.argv[3] ?? 'magazines');
 
 const W = 612;
 const H = 900;
@@ -151,11 +154,75 @@ function page([file, masthead, tagline, tone], index) {
 	return c;
 }
 
-function pdf(content) {
+/** [filename, title, cover lines, tone] — monthlies (MM-YY, YYYY-MM) and one weekly (DD-MM). */
+const MAGAZINES = [
+	[
+		'12-26-Revista Atlantica.pdf',
+		'Atlántica',
+		['Faros del norte', 'Rutas por la costa en invierno', 'Cocina de puerto'],
+		0.38
+	],
+	[
+		'11-26-Revista Atlantica.pdf',
+		'Atlántica',
+		['Islas sin coches', 'El último astillero', 'Diez playas secretas'],
+		0.46
+	],
+	[
+		'Ciencia Hoy 2026-12.pdf',
+		'Ciencia Hoy',
+		['El cerebro dormido', 'Robots de cocina', 'Marte, 2040'],
+		0.3
+	],
+	[
+		'12-26-Casa y Jardin.pdf',
+		'Casa & Jardín',
+		['Salones de invierno', 'Plantas que no mueren', 'Reformas por menos de 3.000 euros'],
+		0.7
+	],
+	['10-26-Ruta Moto.pdf', 'Ruta Moto', ['Pirineo en dos ruedas', 'Prueba: trail ligeras'], 0.25],
+	[
+		'09-12-Semana Rosa.pdf',
+		'Semana Rosa',
+		['La boda del año', 'Exclusiva: el reencuentro', 'Horóscopo semanal'],
+		0.62
+	],
+	[
+		'12-26-Noche Intima.pdf',
+		'Noche Íntima',
+		[
+			'Revista erótica para adultos',
+			'Desnudos integrales',
+			'Prohibida la venta a menores de 18 años'
+		],
+		0.2
+	]
+];
+
+const MW = 600;
+const MH = 800;
+
+function cover([, title, lines, tone], index) {
+	let c = '';
+	c += rect(0, 0, MW, MH, tone); // the photograph
+	c += rect(MW * 0.28, 0, MW * 0.5, MH * 0.62, Math.max(0.08, tone - 0.18)); // a figure
+	c += rect(MW * 0.4, MH * 0.58, MW * 0.22, MW * 0.22, Math.min(0.9, tone + 0.25)); // a head
+	c += '1 g\n';
+	c += text('TB', title.length > 10 ? 76 : 96, 28, MH - 110, title);
+	c += rect(28, MH - 128, MW - 56, 3, 1);
+	c += '1 g\n' + text('HV', 11, 30, MH - 146, `Número ${120 + index} · 4,95 euros`);
+	lines.forEach((line, i) => {
+		c += '1 g\n' + text(i === 0 ? 'TB' : 'HV', i === 0 ? 30 : 16, 30, 260 - i * 44, line);
+	});
+	c += '1 g\n' + text('HV', 7.5, 30, 28, `Portada sintética de muestra · ${title}`);
+	return c;
+}
+
+function pdf(content, w = W, h = H) {
 	const objects = [
 		'<< /Type /Catalog /Pages 2 0 R >>',
 		'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-		`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /TB 5 0 R /TI 6 0 R /HV 7 0 R >> >> /Contents 4 0 R >>`,
+		`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /Font << /TB 5 0 R /TI 6 0 R /HV 7 0 R >> >> /Contents 4 0 R >>`,
 		`<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}endstream`,
 		'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>',
 		'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic /Encoding /WinAnsiEncoding >>',
@@ -178,10 +245,20 @@ export function makeSamplePdf(edition, index = 0) {
 	return pdf(page(edition, index));
 }
 
+/** A synthetic magazine cover: `[file, title, coverLines, tone]`. */
+export function makeSampleMagazine(magazine, index = 0) {
+	return pdf(cover(magazine, index), MW, MH);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
 	mkdirSync(target, { recursive: true });
 	EDITIONS.forEach((edition, i) =>
 		writeFileSync(path.join(target, edition[0]), makeSamplePdf(edition, i))
 	);
 	console.log(`Wrote ${EDITIONS.length} synthetic editions to ${target}`);
+	mkdirSync(magazineTarget, { recursive: true });
+	MAGAZINES.forEach((magazine, i) =>
+		writeFileSync(path.join(magazineTarget, magazine[0]), makeSampleMagazine(magazine, i))
+	);
+	console.log(`Wrote ${MAGAZINES.length} synthetic magazines to ${magazineTarget}`);
 }

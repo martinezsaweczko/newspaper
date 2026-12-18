@@ -50,7 +50,7 @@
 </svelte:head>
 
 <div class="mx-auto max-w-[1440px] px-4 sm:px-8">
-	<SiteHeader user={data.user} />
+	<SiteHeader user={data.user} magazines={data.magazines} section="periodicos" />
 
 	<main id="main" class="pb-24">
 		{#if !stand.date}

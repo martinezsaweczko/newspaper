@@ -1,5 +1,8 @@
 import {
 	ADMIN_EMAILS,
+	AI_API_KEY,
+	AI_BASE_URL,
+	AI_MODEL,
 	AUTH_DISABLED,
 	COOKIE_SECURE,
 	DATA_DIR,
@@ -9,6 +12,7 @@ import {
 	GOOGLE_ISSUER,
 	LEGAL_CONTACT_EMAIL,
 	LEGAL_OPERATOR_NAME,
+	MAGAZINE_DIR,
 	NEWSPAPER_DIR,
 	PUBLIC_ORIGIN,
 	SESSION_SECRET
@@ -23,6 +27,10 @@ import { localAdmin } from './auth/current.ts';
 /** Resolved runtime configuration (env declared in src/env.ts). */
 export const config = {
 	newspaperDir: path.resolve(NEWSPAPER_DIR),
+	/** The magazines' shared folder, or null when there are none (no Revistas tab). */
+	magazineDir: MAGAZINE_DIR ? path.resolve(MAGAZINE_DIR) : null,
+	/** The OpenAI-compatible classifier of new magazine titles, or null (admins classify). */
+	ai: AI_BASE_URL ? { baseUrl: AI_BASE_URL, apiKey: AI_API_KEY ?? null, model: AI_MODEL } : null,
 	dataDir: path.resolve(DATA_DIR),
 	cookieSecure: COOKIE_SECURE,
 	/** Testing only: skip the login. Honoured by the dev server only, never by `node build`. */

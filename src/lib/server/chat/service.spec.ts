@@ -50,7 +50,15 @@ describe('chat service (needs local MySQL)', () => {
 			.insert(users)
 			.values({ email, name: 'Ana', role: 'user', status: 'approved', createdAt: new Date() })
 			.$returningId();
-		ana = { id, kind: 'google', email, name: 'Ana', role: 'user', status: 'approved' };
+		ana = {
+			id,
+			kind: 'google',
+			email,
+			name: 'Ana',
+			role: 'user',
+			status: 'approved',
+			adult: false
+		};
 	});
 
 	it('delivers a reader message live to the reader and every admin, then the admin count', async () => {

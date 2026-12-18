@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatDate } from '#lib/format/date.ts';
+	import { formatIssueShort } from '#lib/format/date.ts';
 	import type { Edition } from '#lib/types.ts';
 
-	/** One edition on the stand: its rendered front page, opening the in-app reader. */
+	/**
+	 * One edition on the stand or the rack: its rendered front page (a newspaper, 32:45) or cover
+	 * (a magazine, 3:4), opening the in-app reader.
+	 */
 	let {
 		edition,
 		caption,
@@ -24,7 +27,15 @@
 		if (img && img.complete && img.naturalWidth === 0) failed = true;
 	});
 
-	const alt = $derived(`Portada de ${edition.masthead}, ${formatDate(edition.date)}`);
+	const magazine = $derived(edition.collection === 'magazine');
+	const alt = $derived(
+		`Portada de ${edition.masthead}, ${formatIssueShort(edition.date, edition.period)}`
+	);
+	const backIssues = $derived(
+		magazine
+			? resolve('/revistas/[slug]', { slug: edition.slug })
+			: resolve('/paper/[slug]', { slug: edition.slug })
+	);
 </script>
 
 <figure class="flex flex-col gap-3">
@@ -32,7 +43,12 @@
 		href={resolve('/leer/[id]', { id: edition.id })}
 		class="group block rounded-[2px] focus-visible:outline-offset-[6px]"
 	>
-		<div class="front-page relative aspect-[32/45] overflow-hidden bg-shelf">
+		<div
+			class={[
+				'front-page relative overflow-hidden bg-shelf',
+				magazine ? 'aspect-[3/4]' : 'aspect-[32/45]'
+			]}
+		>
 			{#if failed}
 				<div
 					class="flex h-full flex-col items-center justify-center gap-3 bg-sheet px-4 text-center"
@@ -63,7 +79,7 @@
 			{@render caption()}
 		{:else}
 			<a
-				href={resolve('/paper/[slug]', { slug: edition.slug })}
+				href={backIssues}
 				class="-my-1 inline-block py-1 font-serif text-[17px] leading-snug font-semibold text-ink underline-offset-4 hover:underline"
 				aria-label={`${edition.masthead}, números anteriores`}
 			>

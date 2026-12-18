@@ -20,6 +20,7 @@ describe('parseEditionName', () => {
 			slug,
 			date,
 			dateSource: 'filename',
+			period: 'day',
 			copy: false
 		});
 	});
@@ -55,6 +56,30 @@ describe('parseEditionName', () => {
 		expect(parsed).toMatchObject({ masthead, date, dateSource: 'filename' });
 	});
 
+	it.each([
+		// MM-YY and a four-digit year with the month, at either end
+		['10-26-Icon EP.pdf', 'Icon EP', '2026-10-01'],
+		['Muy Historia 12-26.pdf', 'Muy Historia', '2026-12-01'],
+		['Muy Historia 2026-12.pdf', 'Muy Historia', '2026-12-01'],
+		['2026_12_Hola Fashion.pdf', 'Hola Fashion', '2026-12-01'],
+		['Vogue 12.2026.pdf', 'Vogue', '2026-12-01'],
+		['01-2027 National Geographic.pdf', 'National Geographic', '2027-01-01']
+	])('a month, not a day: %s', (file, masthead, date) => {
+		expect(parseEditionName(file, MTIME)).toMatchObject({ masthead, date, period: 'month' });
+	});
+
+	it.each([
+		['Revista 2026-13.pdf', 'Revista 2026 13'], // no month 13
+		['Diario 99-2026 Extra.pdf', 'Diario 99 2026 Extra'] // not at an edge
+	])('keeps a year-month that is not one: %s', (file, masthead) => {
+		expect(parseEditionName(file, MTIME)).toMatchObject({ masthead, dateSource: 'mtime' });
+	});
+
+	it('dates days as days', () => {
+		expect(parseEditionName('25-11-Hola.pdf', MTIME).period).toBe('day');
+		expect(parseEditionName('06-10-26-Diario de Ferrol.pdf', MTIME).period).toBe('day');
+	});
+
 	it('rolls a year-less date back a year when it would be far in the future', () => {
 		const january = new Date(2027, 0, 5, 12); // 05/01/2027
 		expect(parseEditionName('25-11-Lecturas.pdf', january).date).toBe('2026-11-25');
@@ -87,6 +112,7 @@ describe('parseEditionName', () => {
 			slug,
 			date,
 			dateSource: 'filename',
+			period: 'day',
 			copy: true
 		});
 	});
@@ -113,6 +139,7 @@ describe('parseEditionName', () => {
 			slug: 'la-razon',
 			date: '2026-11-03',
 			dateSource: 'mtime',
+			period: 'day',
 			copy: false
 		});
 	});

@@ -52,6 +52,34 @@ See README.md for the product overview, configuration and deploy.
   mtime's year, or the previous one if that lands >62 days after the mtime. A trailing copy marker
   (` (1)`, `_1`) is stripped; one edition per slug+date, across subfolders too (`dedupe.ts`: larger
   file, then original, then newest). The stand opens on the newest date up to today.
+- **Magazines**: an optional second folder (`MAGAZINE_DIR`, same scan, parse, dedupe and ignore
+  rules; `folderScanner(root, collection)` in `library/index.ts`). Ids are `m.` + base64url
+  (`editionId`/`splitEditionId` in `ids.ts`; `.` is not base64url); `resolveEdition` picks the root
+  by prefix. No regions (`MAGAZINES` = 'Revistas'). `Edition.period`: `MM-YY`, `YYYY-MM`, `MM-YYYY`
+  (edges only) are `month`, dated the 1st, captioned «Diciembre de 2026» (`formatIssueDate`).
+  **The AI names magazine files** (`magazines/naming.ts`, from the file name + `pdftotext` of page
+  1, known titles offered): title and issue date per file in `magazine_files` (path + size +
+  whole-ms mtime; a changed file is asked again, 10 a run, failures after 6 h).
+  `library/issue-names.ts` applies them in `magazines()`, `editionFacts` and `mastheadNames`
+  (`issueNames`, filled by the sync): AI title and date; an answer without a date → the month of
+  the file's mtime; no answer → the parser, and a name without a date → the mtime's month.
+  `/revistas` is the rack (`magazines/rack.ts`: newest issue per title, grouped by month, «Nuevo»
+  for an issue whose mtime is under 7 days, none when every title is), `/revistas/[slug]` the issues.
+- **Adult titles** (`magazines/`): flag per title slug in `magazine_titles` (`adult` null =
+  unclassified = shown to everyone; `source` `ai` | `admin`, admin is final and the AI never
+  overwrites it). Readers see adult titles only with `users.adult_allowed` (admins always:
+  `CurrentUser.adult`); `editionFor`/`magazinesFor` (`magazines/index.ts`) gate every route, so an
+  adult title is 404 on `/pdf`, `/thumb`, `/leer`, `/revistas/[slug]`. Flags are cached 10 s
+  (`createAdultFlags`, last good value kept; no flags ever read = no magazines for those readers).
+  `titleSync` (init, every 60 s, rack loads) names new files first, then records seen titles
+  (never those of files still waiting for a name), drops undecided titles gone from the folder
+  (`pruneTitles`) and, with `AI_BASE_URL` (OpenAI-
+  compatible, text only: it rejects image parts, ignores `response_format`), classifies 5 a run
+  from the title + `pdftotext` of 4 pages (≤4000 characters); failures retry after 6 h.
+  The AI's answer applies at once (no accept step); `/admin/revistas` lists titles by current
+  state (Solo adultos / Para todos / Sin clasificar) and lets an admin overrule any of them (final);
+  the nav pill counts the unclassified (`titlesUnclassified`). `/admin/usuarios` sets
+  `allow-adult`/`deny-adult` (readers only, no session bump).
 - **Ignore list**: `ignore.json` in `DATA_DIR` (created empty from `src/lib/server/ignore.default.json`,
   `{ "patterns": [] }`, reloaded on mtime change) hides non-newspaper PDFs; whole-word, case- and
   accent-insensitive match on the normalised file name only (never its folders). Ignored files are out of the stand, back

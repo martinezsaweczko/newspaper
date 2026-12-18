@@ -22,6 +22,20 @@
 			"when": 1795816912019,
 			"tag": "0002_chat_messages",
 			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "5",
+			"when": 1797544696830,
+			"tag": "0003_magazines",
+			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "5",
+			"when": 1797621850991,
+			"tag": "0004_magazine_files",
+			"breakpoints": true
 		}
 	]
 }

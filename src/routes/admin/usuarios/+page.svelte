@@ -24,6 +24,12 @@
 	type Row = (typeof data.rows)[number];
 	type Action = { action: string; label: string; primary?: boolean };
 
+	/** What a screen reader hears for an action on a row (the visible label is short). */
+	const SPOKEN: Record<string, string> = {
+		'allow-adult': 'Permitir las revistas para adultos',
+		'deny-adult': 'Ocultar las revistas para adultos'
+	};
+
 	function actionsFor(row: Row): Action[] {
 		const self = row.id === data.me;
 		if (row.status === 'pending') {
@@ -34,7 +40,16 @@
 		}
 		if (row.status === 'blocked') return [{ action: 'unblock', label: 'Desbloquear' }];
 		if (self) return [];
+		const adult: Action[] =
+			data.adultSwitch && row.role === 'user'
+				? [
+						row.adultAllowed
+							? { action: 'deny-adult', label: 'Ocultar +18' }
+							: { action: 'allow-adult', label: 'Permitir +18' }
+					]
+				: [];
 		return [
+			...adult,
 			row.role === 'admin'
 				? { action: 'demote', label: 'Quitar admin' }
 				: { action: 'promote', label: 'Hacer admin' },
@@ -115,7 +130,7 @@
 			<ul class="mt-2 border-t border-ink">
 				{#each data.rows as row (row.id)}
 					<li
-						class="grid gap-x-6 gap-y-2 border-b border-hairline py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center"
+						class="grid gap-x-6 gap-y-2 border-b border-hairline py-4 sm:grid-cols-[minmax(0,1fr)_15rem] sm:items-center lg:grid-cols-[minmax(0,1fr)_15rem_31rem]"
 					>
 						<div class="min-w-0">
 							<p class="truncate font-serif text-[17px] font-semibold">
@@ -136,6 +151,12 @@
 							<dd class="text-ink">{formatDate(row.registered)}</dd>
 							<dt>Último acceso</dt>
 							<dd class="text-ink">{row.lastLogin ? formatDate(row.lastLogin) : 'Nunca'}</dd>
+							{#if data.adultSwitch && row.status === 'approved'}
+								<dt>Revistas +18</dt>
+								<dd class="text-ink">
+									{row.role === 'admin' ? 'Todas' : row.adultAllowed ? 'Permitidas' : 'Ocultas'}
+								</dd>
+							{/if}
 						</dl>
 						{#if data.confirmDelete === row.id}
 							<div
@@ -143,7 +164,7 @@
 								tabindex="-1"
 								role="group"
 								aria-labelledby="confirm-delete-{row.id}"
-								class="rounded-[6px] border border-error bg-sheet p-4 outline-none focus-visible:ring-2 focus-visible:ring-signal sm:col-span-3"
+								class="col-span-full rounded-[6px] border border-error bg-sheet p-4 outline-none focus-visible:ring-2 focus-visible:ring-signal"
 							>
 								<p id="confirm-delete-{row.id}" class="max-w-[60ch] text-[15px] text-ink">
 									<strong class="font-semibold">¿Seguro?</strong> Se borrarán la cuenta de
@@ -174,7 +195,7 @@
 								</div>
 							</div>
 						{:else}
-							<div class="flex flex-wrap gap-2 sm:justify-end">
+							<div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end">
 								{#each actionsFor(row) as item (item.action)}
 									<form method="POST" use:enhance>
 										<input type="hidden" name="id" value={row.id} />
@@ -183,7 +204,7 @@
 											type="submit"
 											name="action"
 											value={item.action}
-											aria-label={`${item.label}: ${row.name}`}
+											aria-label={`${SPOKEN[item.action] ?? item.label}: ${row.name}`}
 											class={[
 												'h-11 cursor-pointer rounded-[6px] px-4 text-[14px] font-medium',
 												item.primary

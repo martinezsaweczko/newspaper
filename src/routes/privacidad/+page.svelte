@@ -10,7 +10,7 @@
 	 * reading_events), the cookies in auth/session.ts and auth/google.ts, and the observability.
 	 * Bump UPDATED on every change to the text.
 	 */
-	const UPDATED = '2026-11-27';
+	const UPDATED = '2026-12-18';
 	const operator = $derived(data.legal.operator ?? 'el administrador de este quiosco');
 	const Operator = $derived(operator.charAt(0).toUpperCase() + operator.slice(1));
 </script>
@@ -48,13 +48,13 @@
 		</li>
 		<li>
 			<strong>Tu cuenta en el quiosco:</strong> su estado (pendiente, aprobada o bloqueada), tu papel
-			(lector o administrador), la fecha de registro, la fecha de aprobación y quién la aprobó, y la fecha
-			de tu último acceso.
+			(lector o administrador), la fecha de registro, la fecha de aprobación y quién la aprobó, la fecha
+			de tu último acceso y si puedes ver las revistas para adultos (lo decide un administrador).
 		</li>
 		<li>
 			<strong>El registro de lectura:</strong> cada vez que abres o descargas una edición anotamos cuál
-			fue (el periódico, su región, la fecha de la edición y el archivo), si la abriste o la descargaste,
-			y el día y la hora.
+			fue (el periódico o la revista, su región, la fecha de la edición y el archivo), si la abriste o
+			la descargaste, y el día y la hora.
 		</li>
 		<li>
 			<strong>Datos técnicos:</strong> los registros de funcionamiento del servidor y sus métricas no
@@ -87,9 +87,10 @@
 			RGPD).
 		</li>
 		<li>
-			<strong>Saber qué se lee</strong>: qué periódicos se abren, cuándo y quién los abre. Se te
-			avisa antes de registrarte y es el interés legítimo del responsable en conocer el uso de su
-			quiosco (artículo 6.1.f del RGPD). Puedes oponerte escribiendo a la dirección de contacto.
+			<strong>Saber qué se lee</strong>: qué periódicos y revistas se abren, cuándo y quién los
+			abre. Se te avisa antes de registrarte y es el interés legítimo del responsable en conocer el
+			uso de su quiosco (artículo 6.1.f del RGPD). Puedes oponerte escribiendo a la dirección de
+			contacto.
 		</li>
 		<li>
 			<strong>Responder tus mensajes</strong>: los usamos solo para atender lo que preguntas, que es
@@ -117,6 +118,11 @@
 		del inicio de sesión, con su propia política de privacidad. Los datos se guardan en el propio
 		servidor del responsable, y el registro de lectura y tus mensajes solo los ven quienes
 		administran el quiosco.
+	</p>
+	<p>
+		Para ordenar las revistas y saber cuáles son para adultos, el quiosco puede enviar a un servicio
+		de inteligencia artificial el nombre del archivo de cada revista nueva y el texto de sus
+		primeras páginas. Nunca envía datos tuyos: ni quién eres ni qué lees.
 	</p>
 
 	<h2>Cookies</h2>

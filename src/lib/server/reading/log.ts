@@ -8,7 +8,7 @@
  * after a restart or for another process. Rows are kept forever (operator's choice).
  */
 import { and, count, countDistinct, desc, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
-import type { CurrentUser } from '../../types.ts';
+import type { Collection, CurrentUser } from '../../types.ts';
 import type { Db } from '../db/index.ts';
 import { readingEvents, users, type ReadingKind } from '../db/schema.ts';
 import { withSpan } from '../observability/trace.ts';
@@ -47,7 +47,9 @@ export function isFirstChunk(range: string | null): boolean {
 }
 
 export interface EditionInfo {
-	/** Relative path of the PDF inside NEWSPAPER_DIR. */
+	/** Which shared folder `path` is in; newspaper when left out. */
+	collection?: Collection;
+	/** Relative path of the PDF inside its shared folder. */
 	path: string;
 	mastheadSlug: string;
 	region: string;
@@ -87,7 +89,8 @@ export function createReadingLog(getDb: () => Db, options: ReadingLogOptions = {
 			'newspaper.reading.record',
 			{ 'newspaper.reading.kind': kind },
 			async (span) => {
-				const key = `${readerKey(reader)}\n${edition.path}\n${kind}`;
+				const collection = edition.collection ?? 'newspaper';
+				const key = `${readerKey(reader)}\n${collection}\n${edition.path}\n${kind}`;
 				const ms = now.getTime();
 				const last = recent.get(key);
 				if (last !== undefined && ms - last < windowMs) {
@@ -105,6 +108,7 @@ export function createReadingLog(getDb: () => Db, options: ReadingLogOptions = {
 							and(
 								readerWhere(reader),
 								gte(readingEvents.createdAt, new Date(ms - windowMs)),
+								eq(readingEvents.collection, collection),
 								eq(readingEvents.editionPath, edition.path),
 								eq(readingEvents.kind, kind)
 							)
@@ -115,6 +119,7 @@ export function createReadingLog(getDb: () => Db, options: ReadingLogOptions = {
 					await db.insert(readingEvents).values({
 						userId: reader.userId,
 						localUsername: reader.localUsername,
+						collection,
 						editionPath: edition.path,
 						mastheadSlug: edition.mastheadSlug,
 						region: edition.region,

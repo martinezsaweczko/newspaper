@@ -1,5 +1,8 @@
 import { isoFromLocalDate, isValidDate, toIsoDate } from '#lib/format/date.ts';
+import type { EditionPeriod } from '../../types.ts';
 import { slugify, titleCase } from './text.ts';
+
+export type { EditionPeriod };
 
 export interface ParsedName {
 	/** Display name, title-cased: `La Voz de Galicia`. */
@@ -10,6 +13,8 @@ export interface ParsedName {
 	date: string;
 	/** Where the date came from. */
 	dateSource: 'filename' | 'mtime';
+	/** What the date names: a day, or a whole month (`12-26`, `2026-12`: dated the 1st). */
+	period: EditionPeriod;
 	/** The name carried a download-copy marker (`Hola (1).pdf`, `Hola_1.pdf`), now stripped. */
 	copy: boolean;
 }
@@ -26,6 +31,7 @@ interface Found {
 	iso: string;
 	index: number;
 	length: number;
+	period: EditionPeriod;
 }
 
 type Parts = [number, number, number];
@@ -55,6 +61,9 @@ const edge = (core: string) => [
 ];
 const DMY_SHORT = edge(`(\\d{2})${SEP}(\\d{2})${SEP}(\\d{2})`);
 const PAIR = edge(`(\\d{2})${SEP}(\\d{2})`);
+// A month with a four-digit year: `2026-12`, `12-2026` (monthlies), at the start or end too.
+const YEAR_MONTH = edge(`(\\d{4})${SEP}(\\d{2})`);
+const MONTH_YEAR = edge(`(\\d{2})${SEP}(\\d{4})`);
 
 const DAY_MS = 86_400_000;
 
@@ -70,9 +79,13 @@ function yearlessYear(month: number, day: number, mtime: Date): number {
 }
 
 function findDate(base: string, mtime: Date): Found | null {
-	const found = (m: RegExpExecArray, [y, mo, d]: Parts): Found | null =>
+	const found = (
+		m: RegExpExecArray,
+		[y, mo, d]: Parts,
+		period: EditionPeriod = 'day'
+	): Found | null =>
 		isValidDate(y, mo, d)
-			? { iso: toIsoDate(y, mo, d), index: m.index, length: m[0].length }
+			? { iso: toIsoDate(y, mo, d), index: m.index, length: m[0].length, period }
 			: null;
 
 	for (const { re, ymd } of LONG_PATTERNS) {
@@ -86,6 +99,17 @@ function findDate(base: string, mtime: Date): Found | null {
 		const hit = m && found(m, [2000 + +m[3], +m[2], +m[1]]);
 		if (hit) return hit;
 	}
+	// A month and a four-digit year: a monthly, dated the 1st
+	for (const [re, ym] of [
+		...YEAR_MONTH.map((re) => [re, (m: RegExpExecArray) => [+m[1], +m[2]]] as const),
+		...MONTH_YEAR.map((re) => [re, (m: RegExpExecArray) => [+m[2], +m[1]]] as const)
+	]) {
+		const m = re.exec(base);
+		if (!m) continue;
+		const [y, mo] = ym(m);
+		const hit = found(m, [y, mo, 1], 'month');
+		if (hit) return hit;
+	}
 	// Two numbers: DD-MM when the second can be a month; otherwise MM-YY (a monthly, dated the
 	// 1st) when 20YY is a plausible year around the file's mtime.
 	for (const re of PAIR) {
@@ -96,7 +120,7 @@ function findDate(base: string, mtime: Date): Found | null {
 			b <= 12
 				? found(m, [yearlessYear(b, a, mtime), b, a])
 				: Math.abs(2000 + b - mtime.getFullYear()) <= 5
-					? found(m, [2000 + b, a, 1])
+					? found(m, [2000 + b, a, 1], 'month')
 					: null;
 		if (hit) return hit;
 	}
@@ -124,6 +148,6 @@ export function parseEditionName(filename: string, mtime: Date): ParsedName {
 	const slug = slugify(masthead) || 'untitled';
 
 	return found
-		? { masthead, slug, date: found.iso, dateSource: 'filename', copy }
-		: { masthead, slug, date: isoFromLocalDate(mtime), dateSource: 'mtime', copy };
+		? { masthead, slug, date: found.iso, dateSource: 'filename', period: found.period, copy }
+		: { masthead, slug, date: isoFromLocalDate(mtime), dateSource: 'mtime', period: 'day', copy };
 }

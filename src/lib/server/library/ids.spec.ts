@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { decodeId, encodeId, resolveId } from './ids.ts';
+import { decodeId, editionId, encodeId, resolveId, splitEditionId } from './ids.ts';
 
 let base: string;
 let root: string;
@@ -119,5 +119,14 @@ describe('ids', () => {
 		// non-canonical encodings (padding bits set) do not round-trip
 		expect(encodeId('a.pdf')).toBe('YS5wZGY');
 		expect(decodeId('YS5wZGZ')).toBeNull();
+	});
+
+	it('prefixes magazine ids so they never read as a newspaper path', () => {
+		expect(editionId('newspaper', 'a.pdf')).toBe('YS5wZGY');
+		expect(editionId('magazine', 'a.pdf')).toBe('m.YS5wZGY');
+		expect(splitEditionId('m.YS5wZGY')).toEqual({ collection: 'magazine', fileId: 'YS5wZGY' });
+		expect(splitEditionId('YS5wZGY')).toEqual({ collection: 'newspaper', fileId: 'YS5wZGY' });
+		// a prefixed id is not a valid newspaper id: `.` is outside base64url
+		expect(resolveId(root, 'm.YS5wZGY')).toBeNull();
 	});
 });

@@ -8,10 +8,12 @@ function ed(masthead: string, date: string, region: string, mtimeMs = 1): Editio
 	n += 1;
 	return {
 		id: `id${n}`,
+		collection: 'newspaper',
 		masthead,
 		slug: slugify(masthead),
 		date,
 		dateSource: 'filename',
+		period: 'day',
 		region,
 		size: 100,
 		mtimeMs

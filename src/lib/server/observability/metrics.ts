@@ -10,7 +10,8 @@ export type LoginResult = 'success' | 'failure' | 'throttled';
 
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
-let editionCount: number | undefined;
+/** Editions found by the last scan of each shared folder. */
+const editionCounts = new Map<'newspaper' | 'magazine', number>();
 
 /** Values of the DB-backed gauges (users by status, active readers by window). */
 export interface DbGaugeValues {
@@ -30,11 +31,11 @@ function create() {
 	const meter = metrics.getMeter('newspaper');
 	meter
 		.createObservableGauge('newspaper_editions', {
-			description: 'Editions found by the last scan of the shared folder',
+			description: 'Editions found by the last scan of each shared folder (collection)',
 			valueType: ValueType.INT
 		})
 		.addCallback((result) => {
-			if (editionCount !== undefined) result.observe(editionCount);
+			for (const [collection, count] of editionCounts) result.observe(count, { collection });
 		});
 	const users = meter.createObservableGauge('newspaper_users', {
 		description: 'Google accounts by status (pending, approved, blocked)',
@@ -157,8 +158,11 @@ export function addPdfBytes(bytes: number): void {
 	if (bytes > 0) get().pdfBytes.add(bytes);
 }
 
-export function setEditionCount(count: number): void {
-	editionCount = count;
+export function setEditionCount(
+	count: number,
+	collection: 'newspaper' | 'magazine' = 'newspaper'
+): void {
+	editionCounts.set(collection, count);
 	get();
 }
 

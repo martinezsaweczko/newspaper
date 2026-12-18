@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+	formatCompactDate,
 	formatDate,
+	formatIssueDate,
+	formatIssueShort,
+	formatMonth,
+	formatMonthNumeric,
 	formatDateTime,
 	formatMessageTime,
 	formatDateline,
@@ -72,5 +77,26 @@ describe('formatMessageTime', () => {
 		expect(formatMessageTime('2026-11-27T09:05', '2026-11-27')).toBe('09:05');
 		expect(formatMessageTime('2026-11-26T23:59', '2026-11-27')).toBe('26/11/2026 23:59');
 		expect(formatMessageTime('nonsense', '2026-11-27')).toBe('—');
+	});
+});
+
+describe('issue dates', () => {
+	it('writes a monthly as its month', () => {
+		expect(formatMonth('2026-12-01')).toBe('diciembre de 2026');
+		expect(formatMonthNumeric('2026-03-01')).toBe('03/2026');
+		expect(formatIssueDate('2026-12-01', 'month')).toBe('Diciembre de 2026');
+		expect(formatIssueShort('2026-12-01', 'month')).toBe('12/2026');
+	});
+
+	it('writes a dated issue as its day', () => {
+		expect(formatIssueDate('2026-11-17', 'day')).toBe('Martes, 17 de noviembre de 2026');
+		expect(formatIssueShort('2026-11-17', 'day')).toBe('17/11/2026');
+		expect(formatCompactDate('2026-11-25')).toBe('25 nov 2026');
+	});
+
+	it('rejects what is not a date', () => {
+		expect(formatMonth('2026-13-01')).toBe('—');
+		expect(formatMonthNumeric('x')).toBe('—');
+		expect(formatCompactDate('2026-02-30')).toBe('—');
 	});
 });

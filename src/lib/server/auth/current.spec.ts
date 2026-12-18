@@ -5,6 +5,7 @@ import {
 	canonicalLegalPath,
 	decideAccess,
 	isPublic,
+	fromRow,
 	localAdmin,
 	resolveUser,
 	userLabel
@@ -28,6 +29,7 @@ const row = (over: Partial<UserRow> = {}): UserRow => ({
 	pictureUrl: null,
 	status: 'approved',
 	role: 'user',
+	adultAllowed: false,
 	sessionVersion: 2,
 	createdAt: new Date(now),
 	approvedAt: new Date(now),
@@ -89,12 +91,20 @@ describe('resolveUser', () => {
 			email: 'ana@example.com',
 			name: 'Ana',
 			role: 'user',
-			status: 'approved'
+			status: 'approved',
+			adult: false
 		});
 		// bumped by a block or a role change
 		expect(await resolveUser(signGoogleSession(7, secret, now, 60, 1), deps, now)).toBeNull();
 		expect(await resolveUser(signGoogleSession(8, secret, now, 60, 1), deps, now)).toBeNull();
 		expect(await resolveUser(undefined, deps, now)).toBeNull();
+	});
+
+	it('lets admins and allowed readers see adult magazines', () => {
+		expect(fromRow(row()).adult).toBe(false);
+		expect(fromRow(row({ adultAllowed: true })).adult).toBe(true);
+		expect(fromRow(row({ role: 'admin' })).adult).toBe(true);
+		expect(localAdmin('root').adult).toBe(true);
 	});
 
 	it('labels users for traces without their email', () => {
@@ -111,6 +121,7 @@ describe('decideAccess', () => {
 		name: 'Ana',
 		role: 'user',
 		status: 'approved',
+		adult: false,
 		...over
 	});
 	const go = (u: CurrentUser | null, path: string, method = 'GET', search = '') =>

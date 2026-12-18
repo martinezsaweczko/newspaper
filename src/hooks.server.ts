@@ -9,6 +9,8 @@ import { config, sessionSecret } from '#lib/server/config.ts';
 import { closeDbHandle } from '#lib/server/db/index.ts';
 import { redactUrl, runMigrations, waitForDb } from '#lib/server/db/migrate.ts';
 import { seedIgnoreFile } from '#lib/server/library/ignore.ts';
+import { magazinesEnabled } from '#lib/server/library/index.ts';
+import { aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
 import { isStopping, markStopping } from '#lib/server/lifecycle.ts';
 import { seedRegionsFile } from '#lib/server/library/regions.ts';
 import {
@@ -57,6 +59,16 @@ export const init: ServerInit = async () => {
 		);
 	void purge();
 	setInterval(purge, 24 * 60 * 60 * 1000).unref();
+	// magazine titles: record new ones and ask the AI about them, at start and every minute
+	if (magazinesEnabled) {
+		titleSync.request(0);
+		setInterval(() => titleSync.request(0), 60 * 1000).unref();
+		console.log(
+			aiEnabled
+				? '[magazines] new titles are classified by the AI (AI_BASE_URL).'
+				: '[magazines] AI_BASE_URL is not set: an admin classifies new titles.'
+		);
+	}
 	// adapter-node emits this after the HTTP server has closed; the pool's sockets would otherwise
 	// keep the process alive until the container runtime kills it
 	process.once('sveltekit:shutdown' as 'beforeExit', () => void closeDbHandle());

@@ -14,17 +14,20 @@ interface around them stays ink on newsprint.
 
 ## The one question per screen
 
-| Screen            | Question                                  | Answered by                                          |
-| ----------------- | ----------------------------------------- | ---------------------------------------------------- |
-| `/`               | What is on the stand today?               | Front pages grouped by region, Nacional first        |
-| `/paper/[slug]`   | What back issues of this paper are there? | Its front pages, newest first, with a download link  |
-| `/login`          | Who are you?                              | The Google buttons, then the admin form              |
-| `/pendiente`      | Can I read yet?                           | The pending notice, sign-out and the privacy notice  |
-| `/privacidad`     | What does the stand keep about me?        | The privacy policy as one reading column             |
-| `/condiciones`    | What may I do with the papers?            | The terms as one reading column                      |
-| `/admin/usuarios` | Who is waiting to be let in?              | Accounts by status (Pendientes first) with actions   |
-| `/admin`          | Who is reading what lately?               | Openings today / 7 / 30 days, top papers and readers |
-| `/admin/lecturas` | Who opened which edition, and when?       | The filtered reading log, 50 per page, and its CSV   |
+| Screen             | Question                                  | Answered by                                          |
+| ------------------ | ----------------------------------------- | ---------------------------------------------------- |
+| `/`                | What is on the stand today?               | Front pages grouped by region, Nacional first        |
+| `/paper/[slug]`    | What back issues of this paper are there? | Its front pages, newest first, with a download link  |
+| `/revistas`        | Which magazines are there, and which new? | Each title's newest cover under its month, «Nuevo»   |
+| `/revistas/[slug]` | What issues of this magazine are there?   | Its covers, newest first, captioned by month         |
+| `/login`           | Who are you?                              | The Google buttons, then the admin form              |
+| `/pendiente`       | Can I read yet?                           | The pending notice, sign-out and the privacy notice  |
+| `/privacidad`      | What does the stand keep about me?        | The privacy policy as one reading column             |
+| `/condiciones`     | What may I do with the papers?            | The terms as one reading column                      |
+| `/admin/usuarios`  | Who is waiting to be let in?              | Accounts by status (Pendientes first) with actions   |
+| `/admin`           | Who is reading what lately?               | Openings today / 7 / 30 days, top papers and readers |
+| `/admin/lecturas`  | Who opened which edition, and when?       | The filtered reading log, 50 per page, and its CSV   |
+| `/admin/revistas`  | Which titles are for adults?              | Titles by state with the AI's answer; overrule one   |
 
 ## Colour
 
@@ -91,6 +94,14 @@ Two faces, both self-hosted from npm (`@fontsource-variable/*`), no external req
 - `Nameplate.svelte` — the wordmark and its double rule (`stand` size on app pages, `cover` on login).
 - `SiteHeader.svelte` — skip link, "Private newsstand", the signed-in user, Administración (admins)
   and Sign out.
+- `SectionTabs.svelte` — only with a magazine folder: «Periódicos · Revistas» centred under the
+  nameplate, Newsreader 18px, the current one in ink with a 2px ink underline, the other in
+  ink-soft. On the stand, the back issues and the reader (by the edition's collection).
+- The rack (`/revistas`): the title row carries the count («6 revistas · 2 nuevas») and the
+  search on the right. Months are the column heads, the stand's region head (3px ink rule, serif
+  `h2` «Diciembre de 2026», count right); covers are 3:4 on the stand grid, captioned by the title
+  (link to its issues) with a «Nuevo» outline tag (1px ink, 4px radius, 13px), then «9 dic 2026 ·
+  1 número» for weekly issues or just the issue count for monthly ones.
 - `ChatWidget.svelte` — readers only: a paper pill in the bottom-right corner ("Mensajes", the
   dot, an ink unread pill) opening a 380px sheet (full width on a phone) with the soft
   `.chat-panel` shadow: "Administración" in Newsreader with the dot and "En línea" / "Desconectada:
@@ -116,8 +127,17 @@ Two faces, both self-hosted from npm (`@fontsource-variable/*`), no external req
 - `FrontPage.svelte` — the front page linking to the PDF, alt text
   `"Portada de <Masthead>, dd/mm/yyyy"`, masthead caption linking to the back issues. On a render
   failure it becomes a sheet with the masthead set in Newsreader and "Front page unavailable".
-- `AdminNav.svelte` — Resumen / Lecturas / Usuarios / Conectados as underline tabs on one hairline; Usuarios
-  carries the pending count as an ink pill.
+- `AdminNav.svelte` — Resumen / Lecturas / Usuarios / Revistas / Mensajes / Conectados as underline
+  tabs on one hairline; Usuarios carries the pending count and Revistas the unclassified titles as an
+  ink pill (Revistas only with a magazine folder).
+- Revistas (`/admin/revistas`): a note on how it works, the Usuarios-style filter pills (Solo
+  adultos / Para todos / Sin clasificar, the last with an ink count while any wait). Rows: a 54px
+  cover, the title in Newsreader with «N números · último: …», the state in semibold («Solo
+  adultos, según la IA» or «…, decidido por la administración») over the AI's answer in grey, then
+  one outline button to the other side («Pasar a para todos»; unclassified rows get both choices).
+  No filled button: the AI's answer already applies, the screen is for overruling it.
+- Usuarios: each approved reader's facts add «Revistas +18: Permitidas / Ocultas» (admins:
+  «Todas») and an outline «Permitir +18» / «Ocultar +18».
 - Mensajes (`/admin/mensajes`): conversations on the left ("Escribir a" select, then a list with
   dot, name in semibold while unread, compact time, the last line and an ink unread pill), the open
   conversation on the right as a sheet with its own header and reply box; on a phone, one at a
