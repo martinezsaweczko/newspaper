@@ -94,6 +94,42 @@ export function formatWeekdayDate(iso: string): string {
 	return `${weekdayOf(p).slice(0, 3)} ${formatDate(iso)}`;
 }
 
+/** `diciembre de 2026` — a month, inside a sentence (a monthly's issue). */
+export function formatMonth(iso: string): string {
+	const p = parseIsoDate(iso);
+	if (!p) return '—';
+	return `${MONTHS[p.month - 1]} de ${p.year}`;
+}
+
+/** `12/2026` — a month in the compact numeric form of `formatDate`. */
+export function formatMonthNumeric(iso: string): string {
+	const p = parseIsoDate(iso);
+	if (!p) return '—';
+	return `${pad(p.month)}/${p.year}`;
+}
+
+/**
+ * The date of an issue as a headline: `Diciembre de 2026` for a monthly (`period` = 'month'),
+ * else the dateline `Martes, 17 de noviembre de 2026`.
+ */
+export function formatIssueDate(iso: string, period: 'day' | 'month'): string {
+	if (period === 'day') return formatDateline(iso);
+	const month = formatMonth(iso);
+	return month.charAt(0).toUpperCase() + month.slice(1);
+}
+
+/** The compact date of an issue: `12/2026` for a monthly, else `17/11/2026`. */
+export function formatIssueShort(iso: string, period: 'day' | 'month'): string {
+	return period === 'month' ? formatMonthNumeric(iso) : formatDate(iso);
+}
+
+/** `17 nov 2026` — a day in a caption under a magazine cover. */
+export function formatCompactDate(iso: string): string {
+	const p = parseIsoDate(iso);
+	if (!p) return '—';
+	return `${p.day} ${MONTHS[p.month - 1].slice(0, 3)} ${p.year}`;
+}
+
 /** Local wall-clock time of a JS Date as `YYYY-MM-DDTHH:mm` (server side, for the UI to format). */
 export function isoFromLocalDateTime(date: Date): string {
 	return `${isoFromLocalDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;

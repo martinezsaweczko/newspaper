@@ -41,3 +41,28 @@ export function standSummary({ shown, onDate, regions, region, q }: StandCounts)
 	const filters = [region, q ? `«${q}»` : null].filter(Boolean);
 	return [`${shown} de ${countFrontPages(onDate)}`, ...filters].join(' · ');
 }
+
+/** Magazines: a title is a `revista`, one of its files a `número`. */
+export const countMagazines = (n: number) => plural(n, 'revista', 'revistas');
+export const countIssues = (n: number) => plural(n, 'número', 'números');
+
+/**
+ * The line beside the rack's title. Unfiltered: `7 revistas · 2 nuevas`; with a search, the
+ * matches against the titles: `1 de 7 revistas · «hola»`.
+ */
+export function rackSummary({
+	shown,
+	titles,
+	fresh,
+	q
+}: {
+	shown: number;
+	titles: number;
+	fresh: number;
+	q: string;
+}): string {
+	if (q) return `${shown} de ${countMagazines(titles)} · «${q}»`;
+	return fresh > 0
+		? `${countMagazines(titles)} · ${plural(fresh, 'nueva', 'nuevas')}`
+		: countMagazines(titles);
+}

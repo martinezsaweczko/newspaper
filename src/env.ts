@@ -8,6 +8,24 @@ export const variables = defineEnvVars({
 		description: 'The shared flat folder of newspaper PDFs (read-only). Default ./newspapers',
 		schema: (value) => optional(value) ?? './newspapers'
 	},
+	MAGAZINE_DIR: {
+		description:
+			'The shared folder of magazine PDFs (read-only), shown under Revistas. Unset: no magazines.',
+		schema: (value) => optional(value)
+	},
+	AI_BASE_URL: {
+		description:
+			'OpenAI-compatible API base (ending in /v1) that classifies new magazine titles as adult or not. Unset: an admin classifies them by hand.',
+		schema: (value) => optional(value)?.replace(/\/+$/, '')
+	},
+	AI_API_KEY: {
+		description: 'Bearer key for AI_BASE_URL, if it needs one.',
+		schema: (value) => optional(value)
+	},
+	AI_MODEL: {
+		description: 'Model id for AI_BASE_URL. Default haiku.',
+		schema: (value) => optional(value) ?? 'haiku'
+	},
 	DATA_DIR: {
 		description:
 			'Writable app data: users.json, regions.json, ignore.json, thumbs/. Default ./data',

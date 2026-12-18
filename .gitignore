@@ -25,6 +25,7 @@ vite.config.ts.timestamp-*
 # App data (users, thumbnails, regions.json) and the shared folder's PDFs
 /data/
 newspapers/**/*.pdf
+magazines/**/*.pdf
 
 # Local tooling
 .claude/

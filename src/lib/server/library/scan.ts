@@ -1,7 +1,7 @@
 import { readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { encodeId, MAX_FOLDER_DEPTH } from './ids.ts';
-import { parseEditionName } from './parse.ts';
+import { editionId, MAX_FOLDER_DEPTH, type Collection } from './ids.ts';
+import { parseEditionName, type EditionPeriod } from './parse.ts';
 
 /** An edition as found on disk, before a region is assigned. */
 export interface ScannedEdition {
@@ -14,6 +14,7 @@ export interface ScannedEdition {
 	slug: string;
 	date: string;
 	dateSource: 'filename' | 'mtime';
+	period: EditionPeriod;
 	/** The file name carried a download-copy marker (`Hola (1).pdf`). */
 	copy: boolean;
 	size: number;
@@ -30,10 +31,14 @@ export interface ScanResult {
  * List the PDFs of the shared folder and its subfolders, at most `MAX_FOLDER_DEPTH` folders deep.
  * Subfolders are storage only (never regions). Hidden files and folders are skipped, symlinked
  * folders are never followed (no loops), and a symlinked file counts only when it stays inside
- * the root. Editions of `previous` whose path, size and mtime are unchanged are reused as they
+ * the root. Ids are those of `collection` (magazine ids are prefixed). Editions of `previous` whose path, size and mtime are unchanged are reused as they
  * are, so a rescan costs a `stat` per file and parses only new or changed names.
  */
-export function scanTree(root: string, previous: ScannedEdition[] = []): ScanResult {
+export function scanTree(
+	root: string,
+	previous: ScannedEdition[] = [],
+	collection: Collection = 'newspaper'
+): ScanResult {
 	const known = new Map(previous.map((e) => [e.file, e]));
 	let realRoot: string;
 	try {
@@ -73,7 +78,7 @@ export function scanTree(root: string, previous: ScannedEdition[] = []): ScanRes
 					continue;
 				}
 				editions.push({
-					id: encodeId(rel),
+					id: editionId(collection, rel),
 					file: rel,
 					name,
 					...parseEditionName(name, stat.mtime),
