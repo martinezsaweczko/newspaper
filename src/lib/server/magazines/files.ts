@@ -19,6 +19,8 @@ export interface FileVersion {
 	size: number;
 	/** Whole milliseconds. */
 	mtimeMs: number;
+	/** The name the file had at its source (telegram-download), when known. */
+	originalName?: string | null;
 }
 
 const clip = (text: string, max: number) =>
@@ -34,6 +36,7 @@ export function toIssueName(row: MagazineFileRow): IssueName {
 		size: row.size,
 		mtimeMs: row.mtimeMs,
 		answered: row.aiError === null,
+		originalName: row.originalName,
 		title: row.title,
 		date: row.issueDate,
 		period: row.period
@@ -68,6 +71,7 @@ export async function recordIssueAnswer(
 ): Promise<void> {
 	await upsert(db, {
 		...file,
+		originalName: file.originalName ?? null,
 		title: clip(answer.title, 160),
 		issueDate: answer.date,
 		period: answer.period,
@@ -85,6 +89,7 @@ export async function recordNamingFailure(
 ): Promise<void> {
 	await upsert(db, {
 		...file,
+		originalName: file.originalName ?? null,
 		title: null,
 		issueDate: null,
 		period: null,

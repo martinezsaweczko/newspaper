@@ -3,6 +3,7 @@ import {
 	AI_API_KEY,
 	AI_BASE_URL,
 	AI_MODEL,
+	MAGAZINE_NAMES_DATABASE_URL,
 	AUTH_DISABLED,
 	COOKIE_SECURE,
 	DATA_DIR,
@@ -31,6 +32,8 @@ export const config = {
 	magazineDir: MAGAZINE_DIR ? path.resolve(MAGAZINE_DIR) : null,
 	/** The OpenAI-compatible classifier of new magazine titles, or null (admins classify). */
 	ai: AI_BASE_URL ? { baseUrl: AI_BASE_URL, apiKey: AI_API_KEY ?? null, model: AI_MODEL } : null,
+	/** telegram-download's database (read-only), for the magazines' original file names. */
+	magazineNamesDatabaseUrl: MAGAZINE_NAMES_DATABASE_URL ?? null,
 	dataDir: path.resolve(DATA_DIR),
 	cookieSecure: COOKIE_SECURE,
 	/** Testing only: skip the login. Honoured by the dev server only, never by `node build`. */

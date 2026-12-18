@@ -26,6 +26,11 @@ export const variables = defineEnvVars({
 		description: 'Model id for AI_BASE_URL. Default haiku.',
 		schema: (value) => optional(value) ?? 'haiku'
 	},
+	MAGAZINE_NAMES_DATABASE_URL: {
+		description:
+			"Optional MySQL URL of telegram-download's database, read-only: the original file names of the magazines (its files are named by IDs).",
+		schema: (value) => optional(value)
+	},
 	DATA_DIR: {
 		description:
 			'Writable app data: users.json, regions.json, ignore.json, thumbs/. Default ./data',

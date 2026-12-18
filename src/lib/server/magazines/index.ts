@@ -15,6 +15,7 @@ import { canSeeTitle, createAdultFlags } from './access.ts';
 import { createClassifier } from './classify.ts';
 import { toIssueName } from './files.ts';
 import { createNamer } from './naming.ts';
+import { createOriginalNames } from './original-names.ts';
 import { extractSample } from './sample.ts';
 import { createTitleSync } from './sync.ts';
 import { adultSlugs } from './titles.ts';
@@ -31,6 +32,9 @@ export const titleSync = createTitleSync({
 	fileOf: (id) => resolveEdition(id)?.abs ?? null,
 	classify: config.ai ? createClassifier(config.ai) : null,
 	name: config.ai ? createNamer(config.ai) : null,
+	originalNames: config.magazineNamesDatabaseUrl
+		? createOriginalNames(config.magazineNamesDatabaseUrl)
+		: null,
 	setNames: (rows) => issueNames.replace(rows.map((r) => [r.path, toIssueName(r)])),
 	sample: (file, pages) => extractSample(file, { pages }),
 	onChange: () => adultFlags.invalidate(),

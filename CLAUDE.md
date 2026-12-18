@@ -63,6 +63,11 @@ See README.md for the product overview, configuration and deploy.
   `library/issue-names.ts` applies them in `magazines()`, `editionFacts` and `mastheadNames`
   (`issueNames`, filled by the sync): AI title and date; an answer without a date → the month of
   the file's mtime; no answer → the parser, and a name without a date → the mtime's month.
+  Production magazines come from telegram-download (files named `<channel>/<message>-<document>.pdf`):
+  with `MAGAZINE_NAMES_DATABASE_URL` (its MySQL, SELECT on 5 columns of `documents` only) the sync
+  looks up `original_file_name` by the unique key (`magazines/original-names.ts`, IDs as strings,
+  `stored_path` checked), names the file from it and stores it (`magazine_files.original_name`, the
+  parser's input when the AI has no answer); an unreachable database means no naming that run.
   `/revistas` is the rack (`magazines/rack.ts`: newest issue per title, grouped by month, «Nuevo»
   for an issue whose mtime is under 7 days, none when every title is), `/revistas/[slug]` the issues.
 - **Adult titles** (`magazines/`): flag per title slug in `magazine_titles` (`adult` null =

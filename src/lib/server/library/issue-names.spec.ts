@@ -73,6 +73,31 @@ describe('nameMagazine', () => {
 	});
 });
 
+describe('nameMagazine with an original name (files named by ID)', () => {
+	const byId = () => scanned('1234567890/1500-987654321.pdf');
+
+	it('parses the original name while the AI has no answer', () => {
+		const failed = answer({
+			answered: false,
+			originalName: 'The Economist 12-12-2026.pdf',
+			title: null,
+			date: null,
+			period: null
+		});
+		expect(nameMagazine(byId(), failed)).toMatchObject({
+			masthead: 'The Economist',
+			slug: 'the-economist',
+			date: '2026-12-12',
+			period: 'day'
+		});
+	});
+
+	it("still prefers the AI's answer", () => {
+		const named = answer({ originalName: 'Barrons Dec 2026.pdf' });
+		expect(nameMagazine(byId(), named)).toMatchObject({ masthead: "Barron's", date: '2026-12-14' });
+	});
+});
+
 describe('createIssueNames', () => {
 	it('answers only for the version of the file that was asked about', () => {
 		const names = createIssueNames();

@@ -23,6 +23,7 @@ import {
 	recordNamingFailure
 } from './files.ts';
 import type { Namer } from './naming.ts';
+import type { OriginalNames } from './original-names.ts';
 import { latestBySlug } from './rack.ts';
 import {
 	pruneTitles,
@@ -46,6 +47,8 @@ export interface TitleSyncDeps {
 	name?: Namer | null;
 	/** Hand the stored names to the library (library `issueNames.replace`). */
 	setNames?: (rows: MagazineFileRow[]) => void;
+	/** Original names of files their source names by ID (telegram-download), by path. */
+	originalNames?: OriginalNames | null;
 	/** Text of a file's first `pages` pages. */
 	sample: (file: string, pages: number) => Promise<string>;
 	/** A flag changed (invalidate the access cache). */
@@ -73,6 +76,7 @@ export function createTitleSync(deps: TitleSyncDeps) {
 	const batch = deps.batch ?? 5;
 	const nameBatch = deps.nameBatch ?? 10;
 	let running: Promise<SyncReport> | null = null;
+	let namesDown = false;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 
 	async function textOf(file: string, pages: number, what: string): Promise<string> {
@@ -105,13 +109,36 @@ export function createTitleSync(deps: TitleSyncDeps) {
 					)
 				)
 				.slice(0, nameBatch);
+			// the names the files had at their source; without them this run names nothing, so no
+			// file is named from its IDs while that database is unreachable
+			let originals = new Map<string, string>();
+			if (deps.originalNames && todo.length > 0) {
+				try {
+					originals = await deps.originalNames(todo.map((f) => f.file));
+					if (namesDown) log('[magazines] original names reachable again');
+					namesDown = false;
+				} catch (err) {
+					if (!namesDown) log(`[magazines] original names unavailable: ${reason(err)}`);
+					namesDown = true;
+					todo.length = 0;
+				}
+			}
 			for (const f of todo) {
-				const version = { path: f.file, ...fileVersion(f.size, f.mtimeMs) };
+				const original = originals.get(f.file) ?? null;
+				const version = {
+					path: f.file,
+					...fileVersion(f.size, f.mtimeMs),
+					originalName: original
+				};
 				const abs = deps.fileOf(f.id);
 				if (!abs) continue; // gone since the scan
 				const sample = await textOf(abs, 1, f.name);
 				try {
-					const answer = await deps.name({ fileName: f.name, sample, known: [...known] });
+					const answer = await deps.name({
+						fileName: original ?? f.name,
+						sample,
+						known: [...known]
+					});
 					await recordIssueAnswer(db, version, answer, now());
 					known.add(answer.title);
 					report.named += 1;

@@ -166,6 +166,24 @@ each reader has a switch:
   admin's choice is final: the AI never overwrites it. The Revistas tab counts the unclassified
   titles.
 
+### Magazines from telegram-download
+
+telegram-download stores each file as `<channel_id>/<message_id>-<document_id>.pdf` and keeps the
+name it had on Telegram only in its database. Point `MAGAZINE_DIR` at its storage (read-only) and
+`MAGAZINE_NAMES_DATABASE_URL` at its database with a user that can read five columns and nothing
+else:
+
+```sql
+CREATE USER 'newspaper_names'@'%' IDENTIFIED BY '<password>';
+GRANT SELECT (channel_id, message_id, document_id, stored_path, original_file_name)
+  ON telegram.documents TO 'newspaper_names'@'%';
+```
+
+(use telegram-download's database name for `telegram`). Before naming new files the sync looks
+their original names up by the table's unique key, checks `stored_path`, and gives the AI the
+original name instead of the IDs; it is also what the parser reads when the AI has no answer. If
+that database cannot be reached, new files wait (logged once) rather than being named from IDs.
+
 ## Ignore list (`ignore.json`)
 
 PDFs that are not newspapers (a CV, meeting minutes, a manual) can share the folder. On first start
@@ -191,6 +209,7 @@ request; a broken edit is logged and the last good list stays in use.
 | `AI_BASE_URL`                       | —              | An OpenAI-compatible API ending in `/v1` that classifies new magazine titles as adult or not. Unset: admins decide    |
 | `AI_API_KEY`                        | —              | Bearer key for `AI_BASE_URL`, when it needs one                                                                       |
 | `AI_MODEL`                          | `haiku`        | Model name sent to `AI_BASE_URL`                                                                                      |
+| `MAGAZINE_NAMES_DATABASE_URL`       | —              | telegram-download's MySQL, read-only: the magazines' original file names (see Magazines)                              |
 | `DATA_DIR`                          | `./data`       | `users.json`, `regions.json`, `ignore.json`, `thumbs/` (front-page cache)                                             |
 | `SESSION_SECRET`                    | —              | Cookie signing key, **required in production** (32+ characters). Development falls back to a fixed key with a warning |
 | `COOKIE_SECURE`                     | `false`        | `true` when served over https                                                                                         |

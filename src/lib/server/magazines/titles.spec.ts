@@ -350,3 +350,68 @@ describe('naming files with the AI (needs local MySQL)', () => {
 		expect((await listTitles(t!.db)).map((r) => r.slug).sort()).toEqual(['barron-s', 'broken']);
 	});
 });
+
+describe('naming files by their original names (needs local MySQL)', () => {
+	const mtime = new Date(2026, 11, 18, 9, 0);
+	const file = (path: string): ScannedEdition => ({
+		...parseEditionName(path.split('/').pop()!, mtime),
+		id: `m.${path}`,
+		file: path,
+		name: path.split('/').pop()!,
+		size: 10,
+		mtimeMs: mtime.getTime()
+	});
+
+	it('asks the AI with the original name, keeps it, and waits while the lookup fails', async () => {
+		const files = [file('1234567890/1500-987654321.pdf'), file('1234567890/1501-55.pdf')];
+		const name = vi.fn(async ({ fileName }: NamingInput) => ({
+			title: fileName.startsWith('The Economist') ? 'The Economist' : 'Unknown',
+			date: '2026-12-12',
+			period: 'day' as const
+		}));
+		let down = true;
+		const originalNames = vi.fn(async (paths: string[]) => {
+			if (down) throw new Error('connect ECONNREFUSED');
+			return new Map(
+				paths
+					.filter((p) => p.startsWith('1234567890/1500-'))
+					.map((p) => [p, 'The Economist 12, Dec 2026.pdf'])
+			);
+		});
+		const log = vi.fn();
+		const sync = createTitleSync({
+			db: () => t!.db,
+			issues: () => [],
+			files: () => files,
+			fileOf: (id) => `/magazines/${id}`,
+			classify: null,
+			name,
+			originalNames,
+			sample: async () => '',
+			log,
+			now: () => at
+		});
+
+		// the names database is down: nothing is named from IDs, the outage is logged once
+		expect(await sync.run()).toMatchObject({ named: 0 });
+		await sync.run();
+		expect(name).not.toHaveBeenCalled();
+		expect(log.mock.calls.filter(([m]) => String(m).includes('unavailable'))).toHaveLength(1);
+		expect(await listMagazineFiles(t!.db)).toEqual([]);
+
+		down = false;
+		expect(await sync.run()).toMatchObject({ named: 2 });
+		expect(log).toHaveBeenCalledWith('[magazines] original names reachable again');
+		expect(name).toHaveBeenCalledWith(
+			expect.objectContaining({ fileName: 'The Economist 12, Dec 2026.pdf' })
+		);
+		// a file the database does not know is named from its own name
+		expect(name).toHaveBeenCalledWith(expect.objectContaining({ fileName: '1501-55.pdf' }));
+		const rows = await listMagazineFiles(t!.db);
+		expect(rows.find((r) => r.path === '1234567890/1500-987654321.pdf')).toMatchObject({
+			originalName: 'The Economist 12, Dec 2026.pdf',
+			title: 'The Economist'
+		});
+		expect(rows.find((r) => r.path === '1234567890/1501-55.pdf')?.originalName).toBeNull();
+	});
+});
