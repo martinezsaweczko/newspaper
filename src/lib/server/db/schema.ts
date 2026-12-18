@@ -5,6 +5,7 @@
  */
 import {
 	bigint,
+	boolean,
 	date,
 	datetime,
 	index,
@@ -31,6 +32,11 @@ export const users = mysqlTable('users', {
 	pictureUrl: varchar('picture_url', { length: 2048 }),
 	status: mysqlEnum('status', USER_STATUSES).notNull().default('pending'),
 	role: mysqlEnum('role', USER_ROLES).notNull().default('user'),
+	/**
+	 * May read the magazines flagged as adult (magazine_titles.adult). Set by an admin only; off
+	 * for every new account. Admins see every magazine whatever its value.
+	 */
+	adultAllowed: boolean('adult_allowed').notNull().default(false),
 	/** Signed into every session token; bumping it signs the user out everywhere. */
 	sessionVersion: int('session_version').notNull().default(1),
 	createdAt: datetime('created_at').notNull(),
@@ -41,6 +47,8 @@ export const users = mysqlTable('users', {
 	}),
 	lastLoginAt: datetime('last_login_at')
 });
+
+export const COLLECTIONS = ['newspaper', 'magazine'] as const;
 
 export const READING_KINDS = ['open', 'download'] as const;
 export type ReadingKind = (typeof READING_KINDS)[number];
@@ -58,7 +66,9 @@ export const readingEvents = mysqlTable(
 		userId: int('user_id').references(() => users.id, { onDelete: 'cascade' }),
 		/** The users.json name of a local admin (they have no users row). */
 		localUsername: varchar('local_username', { length: 64 }),
-		/** Relative path of the PDF inside NEWSPAPER_DIR. */
+		/** Which shared folder `edition_path` is in: NEWSPAPER_DIR or MAGAZINE_DIR. */
+		collection: mysqlEnum('collection', COLLECTIONS).notNull().default('newspaper'),
+		/** Relative path of the PDF inside its shared folder (see `collection`). */
 		editionPath: varchar('edition_path', { length: 1024 }).notNull(),
 		mastheadSlug: varchar('masthead_slug', { length: 160 }).notNull(),
 		region: varchar('region', { length: 120 }).notNull(),
@@ -107,6 +117,64 @@ export const messages = mysqlTable(
 	]
 );
 
+export const TITLE_SOURCES = ['ai', 'admin'] as const;
+/** Who set `magazine_titles.adult`: the AI classifier, or an admin (final). */
+export type TitleSource = (typeof TITLE_SOURCES)[number];
+
+/**
+ * One row per magazine title (masthead slug) seen in MAGAZINE_DIR: is it adult content? The flag
+ * is per title, never per issue. `adult` null = not classified yet, shown to everyone (the
+ * operator's choice). The AI's last answer is kept next to the decision for the admin to review;
+ * `source` = 'admin' is final and the AI never overwrites it.
+ */
+export const magazineTitles = mysqlTable(
+	'magazine_titles',
+	{
+		slug: varchar('slug', { length: 160 }).primaryKey(),
+		/** Display name as last seen in the folder. */
+		name: varchar('name', { length: 200 }).notNull(),
+		adult: boolean('adult'),
+		source: mysqlEnum('source', TITLE_SOURCES),
+		aiAdult: boolean('ai_adult'),
+		/** 0-100. */
+		aiConfidence: int('ai_confidence'),
+		aiReason: varchar('ai_reason', { length: 500 }),
+		/** Why the last AI attempt failed (timeout, HTTP status, unreadable answer); null on success. */
+		aiError: varchar('ai_error', { length: 300 }),
+		aiCheckedAt: datetime('ai_checked_at'),
+		/** The admin who decided: a Google admin (null once deleted) or a users.json admin. */
+		reviewedBy: int('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+		reviewedByLocal: varchar('reviewed_by_local', { length: 64 }),
+		reviewedAt: datetime('reviewed_at'),
+		createdAt: datetime('created_at').notNull()
+	},
+	(t) => [index('magazine_titles_adult_idx').on(t.adult)]
+);
+
+export const ISSUE_PERIODS = ['day', 'month'] as const;
+
+/**
+ * What the AI made of one magazine file: the magazine's name and the issue's date, read from the
+ * file name and its first page. One row per file (its path in MAGAZINE_DIR), for the version of
+ * the file it was asked about (`size`, `mtime_ms`): a changed file is asked again. `title` and
+ * `issue_date` null = the AI had no answer (the name parser and the file's month stand in).
+ */
+export const magazineFiles = mysqlTable('magazine_files', {
+	/** `/`-separated path relative to MAGAZINE_DIR. */
+	path: varchar('path', { length: 512 }).primaryKey(),
+	size: bigint('size', { mode: 'number' }).notNull(),
+	mtimeMs: bigint('mtime_ms', { mode: 'number' }).notNull(),
+	title: varchar('title', { length: 160 }),
+	/** ISO `YYYY-MM-DD`; the 1st for a monthly (`period` = 'month'). */
+	issueDate: varchar('issue_date', { length: 10 }),
+	period: mysqlEnum('period', ISSUE_PERIODS),
+	/** Why the last attempt failed; null once answered. Retried after AI_RETRY_MS. */
+	aiError: varchar('ai_error', { length: 300 }),
+	checkedAt: datetime('checked_at').notNull()
+});
+
 export type UserRow = typeof users.$inferSelect;
+export type MagazineFileRow = typeof magazineFiles.$inferSelect;
+export type MagazineTitleRow = typeof magazineTitles.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type ReadingEventRow = typeof readingEvents.$inferSelect;

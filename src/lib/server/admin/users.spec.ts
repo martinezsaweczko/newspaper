@@ -43,7 +43,8 @@ const asActor = (id: number): CurrentUser => ({
 	email: null,
 	name: 'Admin',
 	role: 'admin',
-	status: 'approved'
+	status: 'approved',
+	adult: true
 });
 const get = async (id: number) => (await findUserById(t!.db, id))!;
 
@@ -101,6 +102,27 @@ describe('admin user actions (needs local MySQL)', () => {
 		// only approved accounts can be promoted
 		const pending = await make('pending');
 		expect(await applyAdminAction(t!.db, asActor(admin), 'promote', pending)).toEqual({
+			ok: false,
+			error: 'invalid-state'
+		});
+	});
+
+	it('grants and withdraws adult magazines to readers only, without ending sessions', async () => {
+		const id = await make('approved');
+		expect((await get(id)).adultAllowed).toBe(false);
+		expect(await applyAdminAction(t!.db, asActor(admin), 'allow-adult', id)).toEqual({ ok: true });
+		expect(await get(id)).toMatchObject({ adultAllowed: true, sessionVersion: 1 });
+		// twice is a stale action
+		expect(await applyAdminAction(t!.db, asActor(admin), 'allow-adult', id)).toEqual({
+			ok: false,
+			error: 'invalid-state'
+		});
+		expect(await applyAdminAction(t!.db, localAdmin('root'), 'deny-adult', id)).toEqual({
+			ok: true
+		});
+		expect(await get(id)).toMatchObject({ adultAllowed: false, sessionVersion: 1 });
+		// admins already see every magazine
+		expect(await applyAdminAction(t!.db, asActor(admin), 'allow-adult', admin)).toEqual({
 			ok: false,
 			error: 'invalid-state'
 		});

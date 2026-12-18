@@ -2,6 +2,8 @@
  * The admin side of Google accounts: list them by status, approve, block, unblock, promote,
  * demote. Pure over a Drizzle handle; the route only parses forms and invalidates the user cache.
  * Blocking and role changes bump `session_version`, which ends the account's sessions at once.
+ * The adult-magazine permission (`allow-adult` / `deny-adult`) is for readers only (admins see
+ * every magazine); it takes effect on the next request once the route invalidates the cache.
  * Deleting removes the row; its reading history goes with it (ON DELETE CASCADE).
  */
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
@@ -11,7 +13,8 @@ import { users, type UserRole, type UserRow, type UserStatus } from '../db/schem
 
 export type AdminError = 'not-found' | 'self' | 'last-admin' | 'invalid-state';
 export type AdminResult = { ok: true } | { ok: false; error: AdminError };
-export type AdminAction = 'approve' | 'block' | 'unblock' | 'promote' | 'demote';
+export type AdminAction =
+	'approve' | 'block' | 'unblock' | 'promote' | 'demote' | 'allow-adult' | 'deny-adult';
 
 const OK: AdminResult = { ok: true };
 const fail = (error: AdminError): AdminResult => ({ ok: false, error });
@@ -93,6 +96,13 @@ export async function applyAdminAction(
 				await set({ role, sessionVersion: bump });
 				return OK;
 			}
+			case 'allow-adult':
+			case 'deny-adult': {
+				const allowed = action === 'allow-adult';
+				if (row.role !== 'user' || row.adultAllowed === allowed) return fail('invalid-state');
+				await set({ adultAllowed: allowed });
+				return OK;
+			}
 		}
 	});
 }
@@ -121,5 +131,7 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
 	'block',
 	'unblock',
 	'promote',
-	'demote'
+	'demote',
+	'allow-adult',
+	'deny-adult'
 ];

@@ -11,7 +11,7 @@ afterAll(async () => {
 });
 
 describe('migrations (needs local MySQL)', () => {
-	it('create users, reading_events and messages with their indexes, and re-run as a no-op', async (ctx) => {
+	it('create users, reading_events, messages and the magazine tables with their indexes, and re-run as a no-op', async (ctx) => {
 		if (!t) return ctx.skip();
 		await runMigrations(t.db); // second run: nothing pending
 		const [tables] = await t.pool.query(
@@ -20,6 +20,8 @@ describe('migrations (needs local MySQL)', () => {
 		);
 		expect((tables as { name: string }[]).map((r) => r.name)).toEqual([
 			'__drizzle_migrations',
+			'magazine_files',
+			'magazine_titles',
 			'messages',
 			'reading_events',
 			'users'
@@ -46,7 +48,7 @@ describe('migrations (needs local MySQL)', () => {
 			expect.arrayContaining(['messages_created_idx', 'messages_reader_idx', 'messages_unread_idx'])
 		);
 		const [journal] = await t.pool.query('SELECT COUNT(*) AS n FROM __drizzle_migrations');
-		expect((journal as { n: number }[])[0].n).toBe(3);
+		expect((journal as { n: number }[])[0].n).toBe(5);
 	});
 });
 
