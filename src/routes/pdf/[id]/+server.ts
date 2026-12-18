@@ -1,5 +1,6 @@
 import { contentDisposition, parseRange } from '#lib/server/http/range.ts';
-import { editionAttributes, editionFacts, resolveEdition } from '#lib/server/library/index.ts';
+import { editionAttributes } from '#lib/server/library/index.ts';
+import { editionFor } from '#lib/server/magazines/index.ts';
 import { recordReading } from '#lib/server/reading/index.ts';
 import { isFirstChunk } from '#lib/server/reading/log.ts';
 import { addPdfBytes } from '#lib/server/observability/metrics.ts';
@@ -8,10 +9,10 @@ import { Readable } from 'node:stream';
 import type { RequestHandler } from './$types';
 
 /** Stream an edition with HTTP Range support; inline by default, `?download=1` for attachment. */
-export const GET: RequestHandler = ({ params, request, url, locals, tracing }) => {
-	const edition = resolveEdition(params.id);
-	if (!edition) return new Response('No encontrado', { status: 404 });
-	const facts = editionFacts(edition);
+export const GET: RequestHandler = async ({ params, request, url, locals, tracing }) => {
+	const found = await editionFor(locals.user, params.id);
+	if (!found) return new Response('No encontrado', { status: 404 });
+	const { file: edition, facts } = found;
 	tracing.current.setAttributes(editionAttributes(facts));
 
 	const { size, mtime, mtimeMs } = edition.stat;

@@ -1,20 +1,15 @@
-import {
-	editionAttributes,
-	editionFacts,
-	resolveEdition,
-	thumbnailer
-} from '#lib/server/library/index.ts';
+import { editionAttributes, thumbnailer } from '#lib/server/library/index.ts';
+import { editionFor } from '#lib/server/magazines/index.ts';
 import { recordFrontPageViewed, recordThumbnail } from '#lib/server/observability/metrics.ts';
 import { withSpan } from '#lib/server/observability/trace.ts';
 import { readFile } from 'node:fs/promises';
 import type { RequestHandler } from './$types';
 
 /** The edition's front page as JPEG (page 1, rendered once and cached on disk). */
-export const GET: RequestHandler = async ({ params, request, tracing }) => {
-	const edition = resolveEdition(params.id);
-	if (!edition) return new Response('No encontrado', { status: 404 });
-
-	const facts = editionFacts(edition);
+export const GET: RequestHandler = async ({ params, request, locals, tracing }) => {
+	const found = await editionFor(locals.user, params.id);
+	if (!found) return new Response('No encontrado', { status: 404 });
+	const { file: edition, facts } = found;
 	tracing.current.setAttributes(editionAttributes(facts));
 	const started = performance.now();
 	const seconds = () => (performance.now() - started) / 1000;
@@ -23,7 +18,8 @@ export const GET: RequestHandler = async ({ params, request, tracing }) => {
 		thumb = await withSpan('newspaper.thumbnail.render', editionAttributes(facts), async (span) => {
 			const result = await thumbnailer.get({
 				abs: edition.abs,
-				rel: edition.rel,
+				// the cache key: the two folders may hold the same relative path
+				rel: edition.collection === 'magazine' ? `magazine:${edition.rel}` : edition.rel,
 				mtimeMs: edition.stat.mtimeMs,
 				size: edition.stat.size
 			});

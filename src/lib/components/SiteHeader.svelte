@@ -5,11 +5,21 @@
 	import { resolve } from '$app/paths';
 	import Nameplate from './Nameplate.svelte';
 	import PresenceDot from './PresenceDot.svelte';
+	import SectionTabs from './SectionTabs.svelte';
 
 	let {
 		user,
-		skipLabel = 'Saltar a los periódicos'
-	}: { user: CurrentUser | null; skipLabel?: string } = $props();
+		skipLabel = 'Saltar a los periódicos',
+		magazines = false,
+		section
+	}: {
+		user: CurrentUser | null;
+		skipLabel?: string;
+		/** There is a magazine folder: show the Periódicos · Revistas switch (reader pages). */
+		magazines?: boolean;
+		/** The reader page's section; left out on pages outside the stand (admin, legal). */
+		section?: 'periodicos' | 'revistas' | null;
+	} = $props();
 	const reader = $derived(user?.status === 'approved');
 	const admin = $derived(reader && user?.role === 'admin');
 	/** Admins: everyone online but themselves. */
@@ -93,5 +103,8 @@
 	</div>
 	<div class="mt-1 sm:mt-0">
 		<Nameplate />
+		{#if magazines && section !== undefined}
+			<SectionTabs current={section} />
+		{/if}
 	</div>
 </header>
