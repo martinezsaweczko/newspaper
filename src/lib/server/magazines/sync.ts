@@ -1,7 +1,8 @@
 /**
  * Keeps the magazine tables in step with MAGAZINE_DIR and asks the AI about what is new. One run:
  * 1. with an AI, name up to `nameBatch` files it has not named yet (title and issue date, from the
- *    file name and its first page; magazine_files), then refresh the library's names;
+ *    file's original name in its sidecar, else its own name, and its first page; magazine_files),
+ *    and again a file named without a sidecar once one appears; then refresh the library's names;
  * 2. record every title seen (new ones unclassified, so shown), skipping files still waiting for a
  *    name so their file-name title never reaches the table, and drop stale undecided titles;
  * 3. classify up to `batch` unclassified titles, one at a time, from their newest issue.
@@ -23,6 +24,7 @@ import {
 	recordNamingFailure
 } from './files.ts';
 import type { Namer } from './naming.ts';
+import type { OriginalName } from './original-names.ts';
 import { latestBySlug } from './rack.ts';
 import {
 	pruneTitles,
@@ -46,6 +48,8 @@ export interface TitleSyncDeps {
 	name?: Namer | null;
 	/** Hand the stored names to the library (library `issueNames.replace`). */
 	setNames?: (rows: MagazineFileRow[]) => void;
+	/** The original name in a file's sidecar (absolute path), written by telegram-download. */
+	originalName?: OriginalName | null;
 	/** Text of a file's first `pages` pages. */
 	sample: (file: string, pages: number) => Promise<string>;
 	/** A flag changed (invalidate the access cache). */
@@ -96,22 +100,32 @@ export function createTitleSync(deps: TitleSyncDeps) {
 			);
 			const byPath = new Map(rows.map((r) => [r.path, r]));
 			const known = new Set(rows.flatMap((r) => (r.title ? [r.title] : [])));
-			const todo = files
-				.filter((f) =>
-					needsNaming(
-						{ path: f.file, ...fileVersion(f.size, f.mtimeMs) },
-						byPath.get(f.file),
-						now()
-					)
-				)
-				.slice(0, nameBatch);
-			for (const f of todo) {
-				const version = { path: f.file, ...fileVersion(f.size, f.mtimeMs) };
+			const todo: { f: ScannedEdition; abs: string; original: string | null }[] = [];
+			for (const f of files) {
+				if (todo.length >= nameBatch) break;
+				const row = byPath.get(f.file);
+				const due = needsNaming({ path: f.file, ...fileVersion(f.size, f.mtimeMs) }, row, now());
+				// named without a sidecar: asked again once one appears (files stored before them)
+				const late = !due && !!row && !row.originalName && !!deps.originalName;
+				if (!due && !late) continue;
 				const abs = deps.fileOf(f.id);
 				if (!abs) continue; // gone since the scan
+				const original = (await deps.originalName?.(abs)) ?? null;
+				if (due || original) todo.push({ f, abs, original });
+			}
+			for (const { f, abs, original } of todo) {
+				const version = {
+					path: f.file,
+					...fileVersion(f.size, f.mtimeMs),
+					originalName: original
+				};
 				const sample = await textOf(abs, 1, f.name);
 				try {
-					const answer = await deps.name({ fileName: f.name, sample, known: [...known] });
+					const answer = await deps.name({
+						fileName: original ?? f.name,
+						sample,
+						known: [...known]
+					});
 					await recordIssueAnswer(db, version, answer, now());
 					known.add(answer.title);
 					report.named += 1;

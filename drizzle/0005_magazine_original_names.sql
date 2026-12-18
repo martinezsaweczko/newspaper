@@ -1,0 +1,1 @@
+ALTER TABLE `magazine_files` ADD `original_name` varchar(300);
