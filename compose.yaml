@@ -53,6 +53,12 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      # magazines: the folder below; leave MAGAZINE_HOST_DIR unset for none (no Revistas tab)
+      MAGAZINE_DIR: ${MAGAZINE_DIR:-/magazines}
+      # optional OpenAI-compatible API that classifies new magazine titles as adult or not
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-haiku}
       # source addresses allowed to scrape /metrics (comma-separated CIDRs; default = private ranges)
       METRICS_ALLOW: ${METRICS_ALLOW:-}
       # traces: set an OTLP/HTTP endpoint (e.g. http://jaeger:4318) to export; unset = no traces
@@ -68,6 +74,8 @@ services:
     volumes:
       # the shared folder of PDFs, read-only
       - ${NEWSPAPER_HOST_DIR:-./newspapers}:/newspapers:ro
+      # the shared folder of magazine PDFs, read-only (an empty folder shows an empty rack)
+      - ${MAGAZINE_HOST_DIR:-./magazines}:/magazines:ro
       # users.json, regions.json and the front-page cache
       - newspaper-data:/data
 

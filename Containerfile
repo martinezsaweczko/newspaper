@@ -15,7 +15,7 @@ FROM docker.io/library/node:24-slim
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends poppler-utils \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& mkdir -p /data /newspapers \
+	&& mkdir -p /data /newspapers /magazines \
 	&& chown node:node /data
 
 WORKDIR /app
