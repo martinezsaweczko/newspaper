@@ -166,6 +166,17 @@ each reader has a switch:
   admin's choice is final: the AI never overwrites it. The Revistas tab counts the unclassified
   titles.
 
+### Magazines from telegram-download
+
+telegram-download stores each file as `<channel_id>/<message_id>-<document_id>.pdf` and writes
+next to it a sidecar, `<file>.meta.json`, with the name the file had on Telegram
+(`{"version":1,"original_file_name":"…"}`). Point `MAGAZINE_DIR` at its storage (read-only): the
+sync gives the AI that original name instead of the IDs, keeps it in `magazine_files`, and the
+parser reads it when the AI has no answer. A file named before its sidecar existed is named again
+once the sidecar appears. Sidecars are only read: never symlinks, never over 16 KB, and their
+name is treated as untrusted text. No other setting is needed, and the app never reads
+telegram-download's database.
+
 ## Ignore list (`ignore.json`)
 
 PDFs that are not newspapers (a CV, meeting minutes, a manual) can share the folder. On first start

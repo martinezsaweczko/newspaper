@@ -36,6 +36,13 @@
 			"when": 1797621850991,
 			"tag": "0004_magazine_files",
 			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "5",
+			"when": 1797624265843,
+			"tag": "0005_magazine_original_names",
+			"breakpoints": true
 		}
 	]
 }

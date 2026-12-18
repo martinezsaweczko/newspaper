@@ -63,6 +63,11 @@ See README.md for the product overview, configuration and deploy.
   `library/issue-names.ts` applies them in `magazines()`, `editionFacts` and `mastheadNames`
   (`issueNames`, filled by the sync): AI title and date; an answer without a date → the month of
   the file's mtime; no answer → the parser, and a name without a date → the mtime's month.
+  Production magazines come from telegram-download (files named `<channel>/<message>-<document>.pdf`):
+  its sidecar `<file>.meta.json` (`original_file_name`) is read by `magazines/original-names.ts`
+  (regular file only, ≤16 KB, untrusted), given to the AI and stored (`magazine_files.original_name`,
+  the parser's input when the AI has no answer); a file named without a sidecar is asked again once
+  one appears. The app never reads telegram-download's database.
   `/revistas` is the rack (`magazines/rack.ts`: newest issue per title, grouped by month, «Nuevo»
   for an issue whose mtime is under 7 days, none when every title is), `/revistas/[slug]` the issues.
 - **Adult titles** (`magazines/`): flag per title slug in `magazine_titles` (`adult` null =

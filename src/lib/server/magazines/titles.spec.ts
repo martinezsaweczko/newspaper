@@ -350,3 +350,69 @@ describe('naming files with the AI (needs local MySQL)', () => {
 		expect((await listTitles(t!.db)).map((r) => r.slug).sort()).toEqual(['barron-s', 'broken']);
 	});
 });
+
+describe('naming files by their original names (needs local MySQL)', () => {
+	const mtime = new Date(2026, 11, 18, 9, 0);
+	const file = (path: string): ScannedEdition => ({
+		...parseEditionName(path.split('/').pop()!, mtime),
+		id: `m.${path}`,
+		file: path,
+		name: path.split('/').pop()!,
+		size: 10,
+		mtimeMs: mtime.getTime()
+	});
+
+	it('asks the AI with the sidecar name, keeps it, and asks again when a sidecar appears', async () => {
+		const economist = file('1234567890/1500-987654321.pdf');
+		const later = file('1234567890/1501-55.pdf');
+		const sidecars = new Map([[`/magazines/${economist.id}`, 'The Economist 12, Dec 2026.pdf']]);
+		const name = vi.fn(async ({ fileName }: NamingInput) => ({
+			title: fileName.includes('-') && !fileName.includes(' ') ? 'Unknown' : fileName.split(' ')[0],
+			date: '2026-12-12',
+			period: 'day' as const
+		}));
+		const originalName = vi.fn(async (abs: string) => sidecars.get(abs) ?? null);
+		const sync = createTitleSync({
+			db: () => t!.db,
+			issues: () => [],
+			files: () => [economist, later],
+			fileOf: (id) => `/magazines/${id}`,
+			classify: null,
+			name,
+			originalName,
+			sample: async () => '',
+			log: vi.fn(),
+			now: () => at
+		});
+
+		expect(await sync.run()).toMatchObject({ named: 2 });
+		expect(name).toHaveBeenCalledWith(
+			expect.objectContaining({ fileName: 'The Economist 12, Dec 2026.pdf' })
+		);
+		// no sidecar: named from its own name
+		expect(name).toHaveBeenCalledWith(expect.objectContaining({ fileName: '1501-55.pdf' }));
+		const row = async (path: string) =>
+			(await listMagazineFiles(t!.db)).find((r) => r.path === path)!;
+		expect(await row(economist.file)).toMatchObject({
+			originalName: 'The Economist 12, Dec 2026.pdf',
+			title: 'The'
+		});
+		expect((await row(later.file)).originalName).toBeNull();
+
+		// nothing new: nobody is asked again
+		expect(await sync.run()).toMatchObject({ named: 0 });
+
+		// the downloader wrote the missing sidecar: that file is asked again, once
+		sidecars.set(`/magazines/${later.id}`, 'Newsweek 18, Dec 2026.pdf');
+		expect(await sync.run()).toMatchObject({ named: 1 });
+		expect(name).toHaveBeenLastCalledWith(
+			expect.objectContaining({ fileName: 'Newsweek 18, Dec 2026.pdf' })
+		);
+		expect(await row(later.file)).toMatchObject({
+			originalName: 'Newsweek 18, Dec 2026.pdf',
+			title: 'Newsweek'
+		});
+		expect(await sync.run()).toMatchObject({ named: 0 });
+		expect(name).toHaveBeenCalledTimes(3);
+	});
+});

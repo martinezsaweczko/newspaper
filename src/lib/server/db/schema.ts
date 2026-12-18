@@ -162,6 +162,8 @@ export const ISSUE_PERIODS = ['day', 'month'] as const;
 export const magazineFiles = mysqlTable('magazine_files', {
 	/** `/`-separated path relative to MAGAZINE_DIR. */
 	path: varchar('path', { length: 512 }).primaryKey(),
+	/** The file's original name, when its source keeps one (telegram-download names files by ID). */
+	originalName: varchar('original_name', { length: 300 }),
 	size: bigint('size', { mode: 'number' }).notNull(),
 	mtimeMs: bigint('mtime_ms', { mode: 'number' }).notNull(),
 	title: varchar('title', { length: 160 }),
