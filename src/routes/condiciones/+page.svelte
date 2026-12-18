@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 
 	/** Bump on every change to the text: the page announces changes by this date. */
-	const UPDATED = '2026-11-19';
+	const UPDATED = '2026-12-18';
 	const operator = $derived(data.legal.operator ?? 'el administrador de este quiosco');
 </script>
 
@@ -18,7 +18,8 @@
 	updated={UPDATED}
 >
 	<p>
-		Estas condiciones regulan el uso de NewsPaper, un quiosco privado de periódicos gestionado por
+		Estas condiciones regulan el uso de NewsPaper, un quiosco privado de periódicos y revistas
+		gestionado por
 		{operator}. Al usarlo, las aceptas.
 	</p>
 
@@ -33,12 +34,21 @@
 		a través de ella.
 	</p>
 
-	<h2>Los periódicos</h2>
+	<h2>Los periódicos y las revistas</h2>
 	<p>
-		Los periódicos y todo su contenido pertenecen a sus editores. Aquí están solo para tu lectura
-		personal. No está permitido redistribuirlos, volver a publicarlos, compartirlos fuera del
-		quiosco ni descargarlos de forma automatizada o masiva. Las descargas son solo para tu uso
+		Los periódicos, las revistas y todo su contenido pertenecen a sus editores. Aquí están solo para
+		tu lectura personal. No está permitido redistribuirlos, volver a publicarlos, compartirlos fuera
+		del quiosco ni descargarlos de forma automatizada o masiva. Las descargas son solo para tu uso
 		personal.
+	</p>
+
+	<h2>Revistas para adultos</h2>
+	<p>
+		Algunas revistas tienen contenido para adultos. Solo las ven las personas mayores de edad a
+		quienes un administrador se lo ha permitido. Cada revista nueva se clasifica automáticamente al
+		llegar y el administrador puede corregirlo; mientras no está clasificada se muestra a todos, y
+		la clasificación puede equivocarse. Si ves algo que no debería estar a tu alcance, avisa a la
+		administración desde «Mensajes».
 	</p>
 
 	<h2>Sin garantías</h2>
