@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DecoderFactory } from '#lib/pdf-decoders.ts';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 	import { onMount, tick } from 'svelte';
 
@@ -59,7 +60,11 @@
 				const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
 				pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
 				// 1 MB pieces: a 30 MB edition in ~30 requests instead of ~470 of the 64 KB default
-				task = pdfjs.getDocument({ url: src, rangeChunkSize: 1 << 20 });
+				task = pdfjs.getDocument({
+					url: src,
+					rangeChunkSize: 1 << 20,
+					BinaryDataFactory: DecoderFactory
+				});
 				task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
 					progress = total > 0 ? Math.min(1, loaded / total) : null;
 					if (total > 0 && loaded >= total) downloading = false;
