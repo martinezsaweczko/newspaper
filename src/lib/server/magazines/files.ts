@@ -3,12 +3,12 @@
  * version of the file it was asked about. Pure over a Drizzle handle; the title sync writes it and
  * the library reads it through `issueNames` (library/issue-names.ts).
  */
-import { notInArray } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import { magazineFiles, type MagazineFileRow } from '../db/schema.ts';
 import type { IssueName } from '../library/issue-names.ts';
 import type { IssueAnswer } from './naming.ts';
-import { AI_RETRY_MS } from './titles.ts';
+import { AI_RETRY_MS, type Verdict } from './titles.ts';
 
 /** Longest path the table keeps (its primary key); deeper files keep the parser's name. */
 export const MAX_PATH_LENGTH = 512;
@@ -57,9 +57,31 @@ export function needsNaming(
 	return row.aiError !== null && row.checkedAt.getTime() < now.getTime() - AI_RETRY_MS;
 }
 
-async function upsert(db: Db, values: typeof magazineFiles.$inferInsert): Promise<void> {
-	const set = { ...values } as Partial<typeof values>;
-	delete set.path; // the key stays
+/**
+ * Write what the naming said. The adult verdict and `titledAt` belong to this version of the file
+ * under this title: they stay while both do, and start over when either changes.
+ */
+async function upsert(
+	db: Db,
+	naming: typeof magazineFiles.$inferInsert & { title: string | null }
+): Promise<void> {
+	const [prev] = await db.select().from(magazineFiles).where(eq(magazineFiles.path, naming.path));
+	const same =
+		prev !== undefined &&
+		prev.size === naming.size &&
+		prev.mtimeMs === naming.mtimeMs &&
+		prev.title === naming.title;
+	const values: typeof magazineFiles.$inferInsert = {
+		...naming,
+		titledAt: same ? (prev.titledAt ?? prev.checkedAt) : naming.checkedAt,
+		adult: same ? prev.adult : null,
+		adultConfidence: same ? prev.adultConfidence : null,
+		adultReason: same ? prev.adultReason : null,
+		adultError: same ? prev.adultError : null,
+		adultCheckedAt: same ? prev.adultCheckedAt : null
+	};
+	const set = { ...values };
+	delete (set as Partial<typeof set>).path; // the key stays
 	await db.insert(magazineFiles).values(values).onDuplicateKeyUpdate({ set });
 }
 
@@ -96,6 +118,45 @@ export async function recordNamingFailure(
 		aiError: clip(message, 300),
 		checkedAt: now
 	});
+}
+
+const sameVersion = (file: FileVersion) =>
+	and(
+		eq(magazineFiles.path, file.path),
+		eq(magazineFiles.size, file.size),
+		eq(magazineFiles.mtimeMs, file.mtimeMs)
+	);
+
+/** The AI's verdict on one file (a file that changed meanwhile keeps waiting for its own). */
+export async function recordFileVerdict(
+	db: Db,
+	file: FileVersion,
+	verdict: Verdict,
+	now = new Date()
+): Promise<void> {
+	await db
+		.update(magazineFiles)
+		.set({
+			adult: verdict.adult,
+			adultConfidence: Math.round(Math.min(100, Math.max(0, verdict.confidence))),
+			adultReason: clip(verdict.reason, 500),
+			adultError: null,
+			adultCheckedAt: now
+		})
+		.where(sameVersion(file));
+}
+
+/** The AI could not say: the file stays unchecked (hidden), asked again after a while. */
+export async function recordFileVerdictFailure(
+	db: Db,
+	file: FileVersion,
+	message: string,
+	now = new Date()
+): Promise<void> {
+	await db
+		.update(magazineFiles)
+		.set({ adultError: clip(message, 300), adultCheckedAt: now })
+		.where(sameVersion(file));
 }
 
 /** Forget the files no longer in the folder (none when the folder looks empty: a lost mount). */

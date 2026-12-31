@@ -10,7 +10,7 @@
 	 * reading_events), the cookies in auth/session.ts and auth/google.ts, and the observability.
 	 * Bump UPDATED on every change to the text.
 	 */
-	const UPDATED = '2026-12-18';
+	const UPDATED = '2026-12-31';
 	const operator = $derived(data.legal.operator ?? 'el administrador de este quiosco');
 	const Operator = $derived(operator.charAt(0).toUpperCase() + operator.slice(1));
 </script>
@@ -121,8 +121,8 @@
 	</p>
 	<p>
 		Para ordenar las revistas y saber cuáles son para adultos, el quiosco puede enviar a un servicio
-		de inteligencia artificial el nombre del archivo de cada revista nueva y el texto de sus
-		primeras páginas. Nunca envía datos tuyos: ni quién eres ni qué lees.
+		de inteligencia artificial el nombre del archivo de cada número nuevo y el texto de sus primeras
+		páginas. Nunca envía datos tuyos: ni quién eres ni qué lees.
 	</p>
 
 	<h2>Cookies</h2>

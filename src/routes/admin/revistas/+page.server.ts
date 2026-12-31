@@ -2,7 +2,9 @@ import { isoFromLocalDateTime } from '#lib/format/date.ts';
 import { db } from '#lib/server/auth/index.ts';
 import type { MagazineTitleRow } from '#lib/server/db/schema.ts';
 import { magazines, magazinesEnabled } from '#lib/server/library/index.ts';
-import { adultFlags, aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
+import { currentRow, issueRef, standingOf } from '#lib/server/magazines/access.ts';
+import { listMagazineFiles } from '#lib/server/magazines/files.ts';
+import { adultGate, aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
 import { latestBySlug } from '#lib/server/magazines/rack.ts';
 import { listTitles, reviewTitle } from '#lib/server/magazines/titles.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
@@ -19,11 +21,27 @@ const viewOf = (row: MagazineTitleRow): View =>
 
 export const load: PageServerLoad = async ({ url }) => {
 	if (!magazinesEnabled) error(404, 'Este quiosco no tiene revistas');
-	const issues = latestBySlug(magazines());
+	const all = magazines();
+	const issues = latestBySlug(all);
 	// titles that arrived since the last sync are named, listed and classified by the next one
 	titleSync.request();
 
-	const rows = await listTitles(db());
+	const [rows, fileRows] = await Promise.all([listTitles(db()), listMagazineFiles(db())]);
+	const files = new Map(fileRows.map((r) => [r.path, r]));
+	const gate = { titles: new Map(rows.map((r) => [r.slug, r])), files, perIssue: aiEnabled };
+	/** The issues of a title the readers without +18 do not get, and which of them the AI flagged. */
+	const heldOf = (slug: string) => {
+		const held = all
+			.filter((e) => e.slug === slug)
+			.map((e) => ({ e, standing: standingOf(issueRef(e), gate) }));
+		return {
+			pending: held.filter((h) => h.standing === 'pending').length,
+			flagged: held
+				.filter((h) => h.standing === 'adult' && currentRow(files, issueRef(h.e))?.adult)
+				.map(({ e }) => ({ id: e.id, date: e.date, period: e.period }))
+				.sort((a, b) => b.date.localeCompare(a.date))
+		};
+	};
 	const counts: Record<View, number> = { adultos: 0, todos: 0, 'sin-clasificar': 0 };
 	for (const row of rows) counts[viewOf(row)] += 1;
 	const asked = url.searchParams.get('vista');
@@ -45,6 +63,7 @@ export const load: PageServerLoad = async ({ url }) => {
 					? { id: found.latest.id, date: found.latest.date, period: found.latest.period }
 					: null,
 				issues: found?.issues ?? 0,
+				held: heldOf(row.slug),
 				adult: row.adult,
 				source: row.source,
 				ai:
@@ -60,10 +79,14 @@ export const load: PageServerLoad = async ({ url }) => {
 				reviewedAt: row.reviewedAt ? isoFromLocalDateTime(row.reviewedAt) : null
 			};
 		})
-		// the newest arrivals first, the ones gone from the folder last
+		// titles with issues held back first, then the newest arrivals, the ones gone last
 		.sort(
 			(a, b) =>
-				(b.latest?.date ?? '').localeCompare(a.latest?.date ?? '') || a.name.localeCompare(b.name)
+				(current === 'todos'
+					? Number(b.held.flagged.length > 0) - Number(a.held.flagged.length > 0)
+					: 0) ||
+				(b.latest?.date ?? '').localeCompare(a.latest?.date ?? '') ||
+				a.name.localeCompare(b.name)
 		);
 
 	const done = url.searchParams.get('hecho');
@@ -89,7 +112,7 @@ export const actions: Actions = {
 			return fail(400, { message: 'Acción no válida.' });
 		}
 		const result = await reviewTitle(db(), actor, slug, choice === 'si');
-		adultFlags.invalidate();
+		adultGate.invalidate();
 		if (!result.ok) {
 			return fail(result.error === 'not-found' ? 404 : 403, {
 				message:

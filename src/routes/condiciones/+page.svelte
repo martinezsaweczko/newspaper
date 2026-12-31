@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 
 	/** Bump on every change to the text: the page announces changes by this date. */
-	const UPDATED = '2026-12-18';
+	const UPDATED = '2026-12-31';
 	const operator = $derived(data.legal.operator ?? 'el administrador de este quiosco');
 </script>
 
@@ -45,10 +45,10 @@
 	<h2>Revistas para adultos</h2>
 	<p>
 		Algunas revistas tienen contenido para adultos. Solo las ven las personas mayores de edad a
-		quienes un administrador se lo ha permitido. Cada revista nueva se clasifica automáticamente al
-		llegar y el administrador puede corregirlo; mientras no está clasificada se muestra a todos, y
-		la clasificación puede equivocarse. Si ves algo que no debería estar a tu alcance, avisa a la
-		administración desde «Mensajes».
+		quienes un administrador se lo ha permitido. Cada número nuevo se clasifica automáticamente al
+		llegar y el administrador puede corregirlo; mientras no está clasificado, solo lo ven esas
+		mismas personas. La clasificación puede equivocarse. Si ves algo que no debería estar a tu
+		alcance, avisa a la administración desde «Mensajes».
 	</p>
 
 	<h2>Sin garantías</h2>

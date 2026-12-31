@@ -43,6 +43,13 @@
 			"when": 1797624265843,
 			"tag": "0005_magazine_original_names",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "5",
+			"when": 1798714829583,
+			"tag": "0006_rainy_iron_patriot",
+			"breakpoints": true
 		}
 	]
 }

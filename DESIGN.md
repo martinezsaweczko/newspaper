@@ -134,7 +134,8 @@ Two faces, both self-hosted from npm (`@fontsource-variable/*`), no external req
   adultos / Para todos / Sin clasificar, the last with an ink count while any wait). Rows: a 54px
   cover, the title in Newsreader with «N números · último: …», the state in semibold («Solo
   adultos, según la IA» or «…, decidido por la administración») over the AI's answer in grey, then
-  one outline button to the other side («Pasar a para todos»; unclassified rows get both choices).
+  one outline button to the other side («Pasar a para todos»; unclassified rows get both choices; a title for everyone with issues held
+  back lists them as links and adds «Mostrar todos los números»).
   No filled button: the AI's answer already applies, the screen is for overruling it.
 - Usuarios: each approved reader's facts add «Revistas +18: Permitidas / Ocultas» (admins:
   «Todas») and an outline «Permitir +18» / «Ocultar +18».

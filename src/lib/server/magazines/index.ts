@@ -11,19 +11,29 @@ import {
 	type EditionFacts,
 	type LibraryFile
 } from '../library/index.ts';
-import { canSeeTitle, createAdultFlags } from './access.ts';
+import { canSeeIssue, createGateCache, issueRef, type AdultGate } from './access.ts';
 import { createClassifier } from './classify.ts';
-import { toIssueName } from './files.ts';
+import { listMagazineFiles, toIssueName } from './files.ts';
 import { createNamer } from './naming.ts';
 import { readOriginalName } from './original-names.ts';
 import { extractSample } from './sample.ts';
 import { createTitleSync } from './sync.ts';
-import { adultSlugs } from './titles.ts';
-
-export const adultFlags = createAdultFlags(() => adultSlugs(db()));
+import { listTitles } from './titles.ts';
 
 /** Is the AI classifier configured (AI_BASE_URL)? */
 export const aiEnabled = config.ai !== null;
+
+/** The adult flags of every title and file, straight from the database. */
+export async function readAdultGate(): Promise<AdultGate> {
+	const [titles, files] = await Promise.all([listTitles(db()), listMagazineFiles(db())]);
+	return {
+		titles: new Map(titles.map((r) => [r.slug, r])),
+		files: new Map(files.map((r) => [r.path, r])),
+		perIssue: aiEnabled
+	};
+}
+
+export const adultGate = createGateCache(readAdultGate);
 
 export const titleSync = createTitleSync({
 	db,
@@ -35,7 +45,7 @@ export const titleSync = createTitleSync({
 	originalName: readOriginalName,
 	setNames: (rows) => issueNames.replace(rows.map((r) => [r.path, toIssueName(r)])),
 	sample: (file, pages) => extractSample(file, { pages }),
-	onChange: () => adultFlags.invalidate(),
+	onChange: () => adultGate.invalidate(),
 	log: (m) => console.warn(m)
 });
 
@@ -43,13 +53,14 @@ export const titleSync = createTitleSync({
 export async function magazinesFor(user: CurrentUser | null): Promise<Edition[]> {
 	const all = magazines();
 	if (user?.adult) return all;
-	const flags = await adultFlags.get();
-	return all.filter((e) => canSeeTitle(user, e.slug, flags));
+	const gate = await adultGate.get();
+	return all.filter((e) => canSeeIssue(user, issueRef(e), gate));
 }
 
 /**
- * An edition file this user may open, with its facts, or null (missing, ignored, or an adult
- * magazine for a reader without the permission: answered as missing, 404).
+ * An edition file this user may open, with its facts, or null (missing, ignored, or a magazine
+ * issue that is adult or not checked yet for a reader without the permission: answered as missing,
+ * 404).
  */
 export async function editionFor(
 	user: CurrentUser | null,
@@ -59,7 +70,9 @@ export async function editionFor(
 	if (!file) return null;
 	const facts = editionFacts(file);
 	if (file.collection === 'magazine' && !user?.adult) {
-		if (!canSeeTitle(user, facts.mastheadSlug, await adultFlags.get())) return null;
+		const { size, mtimeMs } = file.stat;
+		const issue = { slug: facts.mastheadSlug, path: file.rel, size, mtimeMs };
+		if (!canSeeIssue(user, issue, await adultGate.get())) return null;
 	}
 	return { file, facts };
 }

@@ -2,11 +2,11 @@
  * Magazine titles and their adult flag (`magazine_titles`). Pure over a Drizzle handle: the sync
  * job records the titles it sees and the AI's answers, the admin page records decisions.
  *
- * The flag is per title (masthead slug), never per issue. A title nobody has classified yet has
- * `adult` null and is shown to everyone (the operator's choice). The AI writes only while no admin
+ * The flag sums up the title's issues (verdicts.ts). A title nobody has classified yet has `adult`
+ * null and is hidden from readers without the adult permission. The AI writes only while no admin
  * has decided (`source` null or 'ai'); an admin's decision (`source` = 'admin') is final.
  */
-import { and, asc, count, eq, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { CurrentUser } from '../../types.ts';
 import type { Db } from '../db/index.ts';
 import { magazineTitles, type MagazineTitleRow } from '../db/schema.ts';
@@ -70,42 +70,12 @@ export async function recordSeenTitles(
 	return fresh.map((t) => t.slug);
 }
 
-/** The slugs of the titles flagged adult (by the AI or an admin). */
-export async function adultSlugs(db: Db): Promise<Set<string>> {
-	const rows = await db
-		.select({ slug: magazineTitles.slug })
-		.from(magazineTitles)
-		.where(eq(magazineTitles.adult, true));
-	return new Set(rows.map((r) => r.slug));
-}
-
 /** Every title, oldest first (the admin page sorts them for display). */
 export async function listTitles(db: Db): Promise<MagazineTitleRow[]> {
 	return db
 		.select()
 		.from(magazineTitles)
 		.orderBy(asc(magazineTitles.createdAt), asc(magazineTitles.slug));
-}
-
-/**
- * Titles the AI should look at: no decision yet, and never asked or the last attempt failed more
- * than `AI_RETRY_MS` ago. Oldest first, at most `limit`.
- */
-export async function titlesForAi(db: Db, limit: number, now = new Date()): Promise<SeenTitle[]> {
-	return db
-		.select({ slug: magazineTitles.slug, name: magazineTitles.name })
-		.from(magazineTitles)
-		.where(
-			and(
-				isNull(magazineTitles.source),
-				or(
-					isNull(magazineTitles.aiCheckedAt),
-					lt(magazineTitles.aiCheckedAt, new Date(now.getTime() - AI_RETRY_MS))
-				)
-			)
-		)
-		.orderBy(asc(magazineTitles.createdAt), asc(magazineTitles.slug))
-		.limit(limit);
 }
 
 /** No admin has decided: the AI may still write. */
@@ -136,7 +106,7 @@ export async function recordVerdict(
 		.where(notDecided(slug));
 }
 
-/** The AI could not answer: the title stays as it was (unclassified = shown), retried later. */
+/** The AI could not answer: the title stays as it was (unclassified = hidden), retried later. */
 export async function recordAiFailure(
 	db: Db,
 	slug: string,
@@ -176,7 +146,8 @@ export async function reviewTitle(
 }
 
 /**
- * Titles nobody has classified yet (no AI answer, no admin decision): shown to everyone until then.
+ * Titles nobody has classified yet (no AI answer, no admin decision): hidden until then from
+ * readers without the adult permission.
  * The AI's answer applies as soon as it arrives, so only these wait for someone.
  */
 export async function titlesUnclassified(db: Db): Promise<number> {

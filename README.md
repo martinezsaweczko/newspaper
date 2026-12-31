@@ -147,23 +147,30 @@ monthly), and a name without a date goes under the month the file arrived.
 
 ### Adult titles
 
-Some magazines are for adults only. The flag is **per title**, in the `magazine_titles` table, and
-each reader has a switch:
+Some magazines are for adults only. Every **issue** is checked (`magazine_files`), the result is
+summed up per **title** (`magazine_titles`), and each reader has a switch:
 
 - **Who sees them.** Admins always do. A reader sees adult titles only when an admin turns on
   «Permitir +18» for them in `/admin/usuarios` (the column `users.adult_allowed`). For everyone else
   an adult title is gone: off the rack and back issues, and its `/thumb`, `/pdf` and `/leer` answer 404. If the flags cannot be read and none are cached, those readers see no magazines at all.
-- **Unclassified titles are shown to everyone** until someone decides (the operator's choice).
-- **The AI.** With `AI_BASE_URL` set, the app sends each new title's name and the text of the first
-  4 pages of its newest issue (`pdftotext`, at most 4000 characters; never the images, never anything
+- **Nothing unclassified is shown to them.** They get an issue only when its title is for everyone
+  and that very file has been checked: file names and page text come from strangers, so an adult
+  issue filed under a harmless title stays hidden. A new issue appears once it is checked,
+  usually within minutes; while the AI is down, new ones wait for it or for an admin.
+- **The AI.** With `AI_BASE_URL` set, the app sends each new issue's title, file name and the text of its
+  first 4 pages (`pdftotext`, at most 4000 characters; never the images, never anything
   about the readers) to `POST {AI_BASE_URL}/chat/completions` and stores the answer (adult or not,
   confidence, a one-line reason). It runs at start, every 60 s and on rack visits, after naming the
-  new files, 5 titles a run; a failed call is retried after 6 hours. Titles no longer in the folder
+  new files, 5 issues a run (the newest of every title first, then the back issues); a failed call
+  is retried after 6 hours. One adult issue makes the whole title adult. It judges text only: an
+  issue without a text layer (scanned) is judged by its title and file name. Titles no longer in the folder
   are dropped unless an admin decided them.
 - **The AI's answer applies at once**; nobody has to accept it. `/admin/revistas` lists the
   titles under «Solo adultos», «Para todos» and «Sin clasificar» (no answer yet, e.g. the AI is off
   or failed), each with the AI's answer and reason, and a button to move it to the other side. An
-  admin's choice is final: the AI never overwrites it. The Revistas tab counts the unclassified
+  admin's choice is final: the AI never overwrites it. «Para todos» covers the issues there at that
+  moment; later ones are still checked, and one the AI flags is held back and listed on the title
+  («Mostrar todos los números» lets it out). The Revistas tab counts the unclassified
   titles.
 
 ### Magazines from telegram-download

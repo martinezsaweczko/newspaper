@@ -3,9 +3,10 @@
  * 1. with an AI, name up to `nameBatch` files it has not named yet (title and issue date, from the
  *    file's original name in its sidecar, else its own name, and its first page; magazine_files),
  *    and again a file named without a sidecar once one appears; then refresh the library's names;
- * 2. record every title seen (new ones unclassified, so shown), skipping files still waiting for a
+ * 2. record every title seen (new ones unclassified, so hidden), skipping files still waiting for a
  *    name so their file-name title never reaches the table, and drop stale undecided titles;
- * 3. classify up to `batch` unclassified titles, one at a time, from their newest issue.
+ * 3. check up to `batch` issues for adult content, one at a time, each from its own text, and sum
+ *    their verdicts up in the titles (any adult issue makes the title adult).
  * Runs never overlap; `request()` asks for a run soon (debounced), the init hook runs it every
  * minute.
  */
@@ -20,6 +21,8 @@ import {
 	listMagazineFiles,
 	MAX_PATH_LENGTH,
 	needsNaming,
+	recordFileVerdict,
+	recordFileVerdictFailure,
 	recordIssueAnswer,
 	recordNamingFailure
 } from './files.ts';
@@ -27,12 +30,13 @@ import type { Namer } from './naming.ts';
 import type { OriginalName } from './original-names.ts';
 import { latestBySlug } from './rack.ts';
 import {
+	listTitles,
 	pruneTitles,
 	recordAiFailure,
 	recordSeenTitles,
-	recordVerdict,
-	titlesForAi
+	recordVerdict
 } from './titles.ts';
+import { issuesForAi, titleOutcomes } from './verdicts.ts';
 
 export interface TitleSyncDeps {
 	db: () => Db;
@@ -56,7 +60,7 @@ export interface TitleSyncDeps {
 	onChange?: () => void;
 	log?: (message: string) => void;
 	now?: () => Date;
-	/** Titles classified per run at most. */
+	/** Issues checked for adult content per run at most. */
 	batch?: number;
 	/** Files named per run at most. */
 	nameBatch?: number;
@@ -156,7 +160,8 @@ export function createTitleSync(deps: TitleSyncDeps) {
 		const db = deps.db();
 		const report: SyncReport = { named: 0, added: 0, classified: 0, failed: 0 };
 		const waiting = await nameFiles(db, report);
-		const latest = latestBySlug(deps.issues().filter((e) => !waiting.has(e.id)));
+		const issues = deps.issues().filter((e) => !waiting.has(e.id));
+		const latest = latestBySlug(issues);
 		const added = await recordSeenTitles(
 			db,
 			[...latest.values()].map(({ latest: e }) => ({ slug: e.slug, name: e.masthead })),
@@ -167,22 +172,31 @@ export function createTitleSync(deps: TitleSyncDeps) {
 		if (report.named > 0) deps.onChange?.();
 		if (!deps.classify) return report;
 
-		for (const title of await titlesForAi(db, batch, now())) {
-			const issue = latest.get(title.slug)?.latest;
-			const file = issue ? deps.fileOf(issue.id) : null;
+		const filesByPath = async () =>
+			new Map((await listMagazineFiles(db)).map((r) => [r.path, r] as const));
+		const titles = new Map((await listTitles(db)).map((r) => [r.slug, r] as const));
+		for (const { issue, row } of issuesForAi(issues, await filesByPath(), titles, batch, now())) {
+			const file = deps.fileOf(issue.id);
 			if (!file) continue; // no longer in the folder
-			const sample = await textOf(file, 4, title.slug);
+			const fileName = row.originalName ?? row.path.split('/').pop()!;
+			const sample = await textOf(file, 4, fileName);
 			try {
-				const verdict = await deps.classify({ name: title.name, sample });
-				await recordVerdict(db, title.slug, verdict, now());
+				const verdict = await deps.classify({ name: issue.masthead, fileName, sample });
+				await recordFileVerdict(db, row, verdict, now());
 				report.classified += 1;
 				deps.onChange?.();
 			} catch (err) {
-				await recordAiFailure(db, title.slug, reason(err), now());
+				await recordFileVerdictFailure(db, row, reason(err), now());
 				report.failed += 1;
-				log(`[magazines] could not classify ${title.slug}: ${reason(err)}`);
+				log(`[magazines] could not check ${fileName}: ${reason(err)}`);
 			}
 		}
+		const outcomes = titleOutcomes(issues, await filesByPath(), titles);
+		for (const outcome of outcomes) {
+			if ('verdict' in outcome) await recordVerdict(db, outcome.slug, outcome.verdict, outcome.at);
+			else await recordAiFailure(db, outcome.slug, outcome.error, outcome.at);
+		}
+		if (outcomes.length > 0) deps.onChange?.();
 		return report;
 	}
 

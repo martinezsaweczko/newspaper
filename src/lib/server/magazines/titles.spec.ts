@@ -6,18 +6,24 @@ import { magazineFiles, magazineTitles, users } from '../db/schema.ts';
 import { createIssueNames, nameMagazine } from '../library/issue-names.ts';
 import { parseEditionName } from '../library/parse.ts';
 import type { ScannedEdition } from '../library/scan.ts';
-import { listMagazineFiles, toIssueName } from './files.ts';
+import { editionId } from '../library/ids.ts';
+import {
+	listMagazineFiles,
+	recordFileVerdict,
+	recordIssueAnswer,
+	recordNamingFailure,
+	toIssueName
+} from './files.ts';
+import type { ClassifyInput } from './classify.ts';
 import type { NamingInput } from './naming.ts';
 import { createTitleSync } from './sync.ts';
 import {
-	adultSlugs,
 	AI_RETRY_MS,
 	listTitles,
 	recordAiFailure,
 	recordSeenTitles,
 	recordVerdict,
 	reviewTitle,
-	titlesForAi,
 	titlesUnclassified
 } from './titles.ts';
 
@@ -31,6 +37,8 @@ afterAll(async () => {
 
 const at = new Date('2026-12-17T10:00:00Z');
 const later = (ms: number) => new Date(at.getTime() + ms);
+const adultSlugs = async () =>
+	new Set((await listTitles(t!.db)).filter((r) => r.adult).map((r) => r.slug));
 const row = async (slug: string) => (await listTitles(t!.db)).find((r) => r.slug === slug)!;
 
 beforeEach(async (ctx) => {
@@ -53,7 +61,7 @@ describe('magazine titles (needs local MySQL)', () => {
 		).toEqual(['hola', 'muy-historia']);
 		expect(await recordSeenTitles(t!.db, [{ slug: 'hola', name: '¡Hola!' }], at)).toEqual([]);
 		expect(await row('hola')).toMatchObject({ name: '¡Hola!', adult: null, source: null });
-		expect(await adultSlugs(t!.db)).toEqual(new Set());
+		expect(await adultSlugs()).toEqual(new Set());
 		expect(await recordSeenTitles(t!.db, [])).toEqual([]);
 	});
 
@@ -68,7 +76,7 @@ describe('magazine titles (needs local MySQL)', () => {
 			aiReason: 'Erótica.',
 			aiError: null
 		});
-		expect(await adultSlugs(t!.db)).toEqual(new Set(['playboy']));
+		expect(await adultSlugs()).toEqual(new Set(['playboy']));
 
 		expect(await reviewTitle(t!.db, localAdmin('root'), 'playboy', false, at)).toEqual({
 			ok: true
@@ -83,7 +91,7 @@ describe('magazine titles (needs local MySQL)', () => {
 		await recordVerdict(t!.db, 'playboy', { adult: true, confidence: 99, reason: 'x' }, at);
 		await recordAiFailure(t!.db, 'playboy', 'HTTP 500', at);
 		expect(await row('playboy')).toMatchObject({ adult: false, source: 'admin', aiError: null });
-		expect(await adultSlugs(t!.db)).toEqual(new Set());
+		expect(await adultSlugs()).toEqual(new Set());
 	});
 
 	it('records the reviewing Google admin', async () => {
@@ -122,7 +130,7 @@ describe('magazine titles (needs local MySQL)', () => {
 		await reviewTitle(t!.db, localAdmin('root'), 'd', true, at);
 		// the AI's answer counts as classified at once; a failed call leaves the title waiting
 		expect(await titlesUnclassified(t!.db)).toBe(1);
-		expect(await adultSlugs(t!.db)).toEqual(new Set(['a', 'd']));
+		expect(await adultSlugs()).toEqual(new Set(['a', 'd']));
 	});
 
 	it('refuses unknown titles and non-admins', async () => {
@@ -136,32 +144,11 @@ describe('magazine titles (needs local MySQL)', () => {
 			error: 'not-admin'
 		});
 	});
-
-	it('asks the AI about undecided titles, and again only well after a failure', async () => {
-		await recordSeenTitles(
-			t!.db,
-			[
-				{ slug: 'a', name: 'A' },
-				{ slug: 'b', name: 'B' },
-				{ slug: 'c', name: 'C' }
-			],
-			at
-		);
-		await recordVerdict(t!.db, 'a', { adult: false, confidence: 90, reason: 'x' }, at);
-		await recordAiFailure(t!.db, 'b', 'HTTP 502 upstream_error', at);
-		expect((await titlesForAi(t!.db, 10, at)).map((r) => r.slug)).toEqual(['c']);
-		expect((await titlesForAi(t!.db, 10, later(AI_RETRY_MS + 1))).map((r) => r.slug)).toEqual([
-			'b',
-			'c'
-		]);
-		expect(await titlesForAi(t!.db, 1, later(AI_RETRY_MS + 1))).toHaveLength(1);
-		expect(await row('b')).toMatchObject({ adult: null, aiError: 'HTTP 502 upstream_error' });
-	});
 });
 
 function issue(masthead: string, slug: string, date: string): Edition {
 	return {
-		id: `m.${slug}-${date}`,
+		id: editionId('magazine', `${slug}-${date}.pdf`),
 		collection: 'magazine',
 		masthead,
 		slug,
@@ -181,68 +168,147 @@ describe('the title sync (needs local MySQL)', () => {
 		issue('Muy Historia', 'muy-historia', '2026-12-01'),
 		issue('Scan', 'scan', '2026-12-01')
 	];
+	const file = (slug: string, date: string) => ({
+		path: `${slug}-${date}.pdf`,
+		size: 1,
+		mtimeMs: 1
+	});
+	const answer = (title: string) => ({ title, date: null, period: null });
+	/** The files as the naming step leaves them. */
+	const nameAll = async (list: Edition[], when = at) => {
+		for (const e of list)
+			await recordIssueAnswer(t!.db, file(e.slug, e.date), answer(e.masthead), when);
+	};
+	const fileRow = async (path: string) =>
+		(await listMagazineFiles(t!.db)).find((r) => r.path === path)!;
+	const harmless = { adult: false, confidence: 90, reason: 'ok' };
+	const make = (list: () => Edition[], more: Partial<Parameters<typeof createTitleSync>[0]> = {}) =>
+		createTitleSync({
+			db: () => t!.db,
+			issues: list,
+			fileOf: (id) => `/magazines/${id}`,
+			classify: async () => harmless,
+			sample: async () => 'text',
+			log: () => {},
+			now: () => at,
+			...more
+		});
 
-	it('records titles, classifies them from their newest issue and reports failures', async () => {
-		const classify = vi.fn(async ({ name }: { name: string; sample: string }) => {
+	it('checks every issue from its own text, newest of each title first, and reports failures', async () => {
+		await nameAll(issues);
+		const asked: string[] = [];
+		const classify = vi.fn(async ({ name, fileName }: ClassifyInput) => {
+			asked.push(fileName!);
 			if (name === 'Muy Historia') throw new Error('HTTP 429 rate_limit_exceeded');
 			return { adult: name === 'Playboy', confidence: 90, reason: 'ok' };
 		});
-		const sample = vi.fn(async (file: string) => {
-			if (file.includes('scan')) throw new Error('pdftotext failed');
-			return `text of ${file}`;
-		});
 		const onChange = vi.fn();
 		const log = vi.fn();
-		const sync = createTitleSync({
-			db: () => t!.db,
-			issues: () => issues,
-			fileOf: (id) => `/magazines/${id}.pdf`,
+		const sync = make(() => issues, {
 			classify,
-			sample,
 			onChange,
 			log,
-			now: () => at
+			sample: async (f) => {
+				if (f === `/magazines/${issues[3].id}`) throw new Error('pdftotext failed');
+				return `text of ${f}`;
+			}
 		});
-		expect(await sync.run()).toEqual({ named: 0, added: 3, classified: 2, failed: 1 });
-		// the newest issue's text, and the title alone when there is none
+		expect(await sync.run()).toEqual({ named: 0, added: 3, classified: 3, failed: 1 });
+		expect(asked.at(-1)).toBe('playboy-2026-11-01.pdf');
 		expect(classify).toHaveBeenCalledWith({
 			name: 'Playboy',
-			sample: 'text of /magazines/m.playboy-2026-12-01.pdf'
+			fileName: 'playboy-2026-12-01.pdf',
+			sample: `text of /magazines/${issues[1].id}`
 		});
-		expect(classify).toHaveBeenCalledWith({ name: 'Scan', sample: '' });
-		expect(await adultSlugs(t!.db)).toEqual(new Set(['playboy']));
+		// no text: the names alone
+		expect(classify).toHaveBeenCalledWith({
+			name: 'Scan',
+			fileName: 'scan-2026-12-01.pdf',
+			sample: ''
+		});
+		expect(await adultSlugs()).toEqual(new Set(['playboy']));
+		expect(await row('scan')).toMatchObject({ adult: false, source: 'ai' });
 		expect(await row('muy-historia')).toMatchObject({
 			adult: null,
 			aiError: 'HTTP 429 rate_limit_exceeded'
 		});
-		expect(onChange).toHaveBeenCalledTimes(2);
+		expect(onChange).toHaveBeenCalled();
 		expect(log).toHaveBeenCalledTimes(2);
 
-		// the next run asks nobody again (the failure waits for AI_RETRY_MS)
+		// the next run asks nobody again; the failure is retried after AI_RETRY_MS
 		classify.mockClear();
 		expect(await sync.run()).toEqual({ named: 0, added: 0, classified: 0, failed: 0 });
 		expect(classify).not.toHaveBeenCalled();
+		await make(() => issues, { classify, now: () => later(AI_RETRY_MS + 1000) }).run();
+		expect(classify).toHaveBeenCalledTimes(1);
 	});
 
-	it('only records titles without an AI, and skips titles whose files are gone', async () => {
-		const sync = createTitleSync({
-			db: () => t!.db,
-			issues: () => issues,
-			fileOf: () => null,
-			classify: null,
-			sample: async () => '',
-			now: () => at
+	it('an adult issue that joins a harmless title turns the title adult', async () => {
+		const list = [issue('Hola', 'hola', '2026-11-01')];
+		await nameAll(list);
+		const classify = async ({ fileName }: ClassifyInput) => ({
+			adult: fileName === 'hola-2026-10-01.pdf',
+			confidence: 90,
+			reason: 'x'
 		});
-		expect(await sync.run()).toEqual({ named: 0, added: 3, classified: 0, failed: 0 });
-		const withAi = createTitleSync({
-			db: () => t!.db,
-			issues: () => issues,
-			fileOf: () => null,
-			classify: async () => ({ adult: true, confidence: 1, reason: '' }),
-			sample: async () => '',
-			now: () => at
+		const sync = make(() => list, { classify });
+		await sync.run();
+		expect(await row('hola')).toMatchObject({ adult: false, source: 'ai' });
+		// not even its newest issue
+		list.push(issue('Hola', 'hola', '2026-10-01'));
+		await nameAll([list[1]]);
+		await sync.run();
+		expect(await row('hola')).toMatchObject({ adult: true, source: 'ai' });
+	});
+
+	it("checks only what arrived after an admin's «Para todos», and leaves the decision", async () => {
+		const list = [issue('Hola', 'hola', '2026-11-01')];
+		await nameAll(list);
+		await recordSeenTitles(t!.db, [{ slug: 'hola', name: 'Hola' }], at);
+		await reviewTitle(t!.db, localAdmin('root'), 'hola', false, later(60_000));
+		const classify = vi.fn(async () => ({ adult: true, confidence: 90, reason: 'x' }));
+		const sync = make(() => list, { classify });
+		await sync.run();
+		expect(classify).not.toHaveBeenCalled();
+		list.push(issue('Hola', 'hola', '2026-12-01'));
+		await nameAll([list[1]], later(120_000));
+		await sync.run();
+		expect(classify).toHaveBeenCalledTimes(1);
+		expect(await fileRow('hola-2026-12-01.pdf')).toMatchObject({ adult: true });
+		expect(await row('hola')).toMatchObject({ adult: false, source: 'admin' });
+	});
+
+	it('keeps a verdict while the file and its title stay, and drops it when either changes', async () => {
+		const f = file('hola', '2026-12-01');
+		await recordIssueAnswer(t!.db, f, answer('Hola'), at);
+		await recordFileVerdict(t!.db, f, harmless, at);
+		await recordIssueAnswer(t!.db, f, answer('Hola'), later(60_000)); // asked again, same answer
+		expect(await fileRow(f.path)).toMatchObject({ adult: false, titledAt: at });
+		await recordIssueAnswer(t!.db, f, answer('Playboy'), later(120_000));
+		expect(await fileRow(f.path)).toMatchObject({ adult: null, titledAt: later(120_000) });
+		await recordFileVerdict(t!.db, f, harmless, at);
+		await recordNamingFailure(t!.db, { ...f, size: 2 }, 'HTTP 500', later(180_000));
+		expect(await fileRow(f.path)).toMatchObject({ adult: null, adultReason: null });
+		// a late verdict about the old version changes nothing
+		await recordFileVerdict(t!.db, f, harmless, at);
+		expect(await fileRow(f.path)).toMatchObject({ adult: null });
+	});
+
+	it('only records titles without an AI, and skips issues whose files are gone', async () => {
+		await nameAll(issues);
+		expect(await make(() => issues, { classify: null }).run()).toEqual({
+			named: 0,
+			added: 3,
+			classified: 0,
+			failed: 0
 		});
-		expect(await withAi.run()).toEqual({ named: 0, added: 0, classified: 0, failed: 0 });
+		expect(await make(() => issues, { fileOf: () => null }).run()).toEqual({
+			named: 0,
+			added: 0,
+			classified: 0,
+			failed: 0
+		});
+		expect(await titlesUnclassified(t!.db)).toBe(3);
 	});
 
 	it('joins a run in progress', async () => {
