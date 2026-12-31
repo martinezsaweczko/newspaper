@@ -162,8 +162,9 @@ See README.md for the product overview, configuration and deploy.
   waiting (then 503 + `Retry-After`; `FrontPage.svelte` retries twice). Browser caching is
   `cacheControl` (`http/cache.ts`): magazines are never reused without asking the server.
   Every poppler process runs with `popplerEnv()` (`poppler.ts`): never the app's secrets.
-- Security headers (`http/security-headers.ts`) go on every response from the hook; HSTS only with
-  `COOKIE_SECURE`.
+- Security headers (`http/security-headers.ts`): one list, on every response from the hook and on the
+  static files adapter-node serves itself (`protectStaticFiles`, Node's `http.server.request.start`
+  channel, not on the dev server). HSTS and the opener policy only with `COOKIE_SECURE`.
 - Content-Security-Policy (`http/csp.ts`, given to Kit in `vite.config.ts`, HTML pages only):
   report-only for now. A new outside origin, inline script or `<style>` needs a change there. Test it
   with `node build` (the dev server allows inline styles). Browsers post to the public `/csp-report`
