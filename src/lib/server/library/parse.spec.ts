@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEditionName } from './parse.ts';
-import { normalise, slugify } from './text.ts';
+import { MAX_SLUG_LENGTH, normalise, slugify } from './text.ts';
 
 const MTIME = new Date(2026, 10, 3, 12, 0, 0); // 03/11/2026 local
 
@@ -161,5 +161,14 @@ describe('text helpers', () => {
 		expect(normalise('Heraldo de Aragón')).toBe('heraldo de aragon');
 		expect(normalise('España')).toBe('espana');
 		expect(slugify('La Nueva España')).toBe('la-nueva-espana');
+	});
+
+	it('cuts a slug to its column, keeping long names apart', () => {
+		const long = 'palabra '.repeat(30);
+		const slug = slugify(long);
+		expect(slug).toHaveLength(MAX_SLUG_LENGTH);
+		expect(slugify(long)).toBe(slug);
+		expect(slugify(`${long} otra`)).not.toBe(slug);
+		expect(slugify('a'.repeat(MAX_SLUG_LENGTH))).toBe('a'.repeat(MAX_SLUG_LENGTH));
 	});
 });
