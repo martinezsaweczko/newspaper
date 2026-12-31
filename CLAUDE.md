@@ -104,7 +104,9 @@ See README.md for the product overview, configuration and deploy.
   (`users`, `reading_events`), migrations in `/drizzle` from `npm run db:generate`, applied by the
   `init` hook at start (after `waitForDb`), never during `vite build`. `DATABASE_URL` is required
   (Kit validates env at build time: the Containerfile builds with a placeholder that is not baked
-  in). Pool on globalThis outside production (`getDbHandle`, no HMR leaks), `timezone: 'Z'`, all
+  in). Pool on globalThis outside production (`getDbHandle`, no HMR leaks), `timezone: 'Z'`,
+  URL through `connectionUrl` (`db/url.ts`: `allowPublicKeyRetrieval` unless the URL sets it, or a
+  first login without TLS fails after a MySQL restart), all
   times DATETIME in UTC set by the app. DB tests use `createTestDb()` (`db/test-db.ts`): a
   throwaway `newspaper_test_<random>` via `TEST_DATABASE_ADMIN_URL` (default root on :3307), dropped
   after the suite; they skip when MySQL is unreachable.

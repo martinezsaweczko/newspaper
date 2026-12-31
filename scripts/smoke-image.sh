@@ -53,7 +53,7 @@ fail() {
 SQL_JS='
 const mysql = require("mysql2/promise");
 (async () => {
-	const conn = await mysql.createConnection({ uri: process.env.DATABASE_URL, connectTimeout: 5000 });
+	const conn = await mysql.createConnection({ uri: process.env.DATABASE_URL, connectTimeout: 5000, allowPublicKeyRetrieval: true });
 	try {
 		const [rows] = await conn.query(process.argv[1]);
 		for (const row of rows) console.log(Object.values(row).join("\t"));
