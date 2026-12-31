@@ -178,7 +178,8 @@ See README.md for the product overview, configuration and deploy.
 - PDFs: `/pdf/[id]` streams with HTTP Range (206) and inline disposition; `?download=1` for attachment.
 - Reader: a front page opens `/leer/[id]` (the edition's masthead/date header + `PdfReader.svelte`),
   not the browser's PDF viewer. pdf.js (`pdfjs-dist`, imported in `onMount` only, worker via
-  `?url`) loads `/pdf/[id]` in 1 MB Range chunks; a progress bar follows `onProgress`. Pages are
+  `?url`) loads `/pdf/[id]` in 1 MB Range chunks; a progress bar follows `onProgress`. JPEG 2000,
+  JBIG2 and CCITT images need `DecoderFactory` (`#lib/pdf-decoders.ts`), or they stay blank. Pages are
   canvases drawn only near the viewport and freed when they leave it; zoom keeps the reading
   position. Falls back to links to the browser viewer and the download if pdf.js fails. The first
   (no-Range) request still records the opening in the reading log.
