@@ -2,6 +2,7 @@
 import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import { createPool, type Pool } from 'mysql2/promise';
 import * as schema from './schema.ts';
+import { connectionUrl } from './url.ts';
 
 export type Db = MySql2Database<typeof schema>;
 
@@ -12,7 +13,7 @@ export interface DbHandle {
 
 export function createDb(url: string, connectionLimit = 10): DbHandle {
 	// timezone 'Z': JS Dates are written and read as UTC, whatever the server's zone.
-	const pool = createPool({ uri: url, connectionLimit, timezone: 'Z' });
+	const pool = createPool({ uri: connectionUrl(url), connectionLimit, timezone: 'Z' });
 	return { db: drizzle(pool, { schema, mode: 'default' }), pool };
 }
 

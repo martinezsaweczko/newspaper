@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { createPool, type Pool } from 'mysql2/promise';
 import { createDb, type DbHandle } from './index.ts';
 import { runMigrations } from './migrate.ts';
+import { connectionUrl } from './url.ts';
 
 /** Root on the compose `db` service (MYSQL_ROOT_PASSWORD default in compose.yaml). */
 export const TEST_ADMIN_URL =
@@ -22,7 +23,11 @@ export interface TestDb extends DbHandle {
 }
 
 async function withAdmin<T>(run: (admin: Pool) => Promise<T>): Promise<T> {
-	const admin = createPool({ uri: TEST_ADMIN_URL, connectionLimit: 1, connectTimeout: 3000 });
+	const admin = createPool({
+		uri: connectionUrl(TEST_ADMIN_URL),
+		connectionLimit: 1,
+		connectTimeout: 3000
+	});
 	try {
 		return await run(admin);
 	} finally {

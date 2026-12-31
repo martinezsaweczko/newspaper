@@ -8,6 +8,7 @@
  * Reads DATABASE_URL from the environment or .env.
  */
 import { createConnection } from 'mysql2/promise';
+import { connectionUrl } from '../src/lib/server/db/url.ts';
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
@@ -26,7 +27,7 @@ async function main() {
 		process.exit(1);
 	}
 
-	const conn = await createConnection({ uri: raw, multipleStatements: false });
+	const conn = await createConnection({ uri: connectionUrl(raw), multipleStatements: false });
 	try {
 		const [rows] = await conn.query(
 			'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ?',
