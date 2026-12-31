@@ -1,12 +1,12 @@
 # podman compose up -d   (or docker compose up -d)
 # Configure in .env (see .env.example). Add a local admin (fallback login) with:
-#   podman compose exec newspaper npm run user:add -- <name>
+#   podman compose exec newspaper node scripts/user.ts add <name>
 #
 # Development (`npm run dev` on the host) needs only the database: `podman compose up -d db`
 # (or `npm run db:up`). It listens on 127.0.0.1:3307 so it never clashes with another MySQL on 3306.
 services:
   db:
-    image: docker.io/library/mysql:8.4
+    image: docker.io/library/mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-newspaper-root}

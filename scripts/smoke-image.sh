@@ -15,7 +15,8 @@ IMAGE=${1:?usage: scripts/smoke-image.sh <image>}
 APP_PORT=${SMOKE_APP_PORT:-3000}
 METRICS_PORT=${SMOKE_METRICS_PORT:-9464}
 ENGINE=${ENGINE:-podman}
-DB_IMAGE=${SMOKE_DB_IMAGE:-docker.io/library/mysql:8.4}
+# the MySQL that compose.yaml pins
+DB_IMAGE=${SMOKE_DB_IMAGE:-$(sed -n 's/^ *image: *\(docker.io\/library\/mysql:.*\)$/\1/p' "$(dirname "$0")/../compose.yaml")}
 # names carry the PID so parallel runs (and other projects) never collide
 NAME="newspaper-smoke-$$"
 DB_NAME="newspaper-smoke-db-$$"

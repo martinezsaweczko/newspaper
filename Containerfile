@@ -1,7 +1,8 @@
 # NewsPaper — private newsstand. Build with: podman build -t newspaper .   (or docker build)
 # podman: add --format docker so the HEALTHCHECK is kept.
 
-FROM docker.io/library/node:24-slim AS build
+# The base is pinned by digest: Dependabot proposes newer ones (.github/dependabot.yml).
+FROM docker.io/library/node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
@@ -11,10 +12,15 @@ COPY . .
 RUN DATABASE_URL=mysql://build:build@127.0.0.1:3306/build npm run build \
 	&& npm prune --omit=dev
 
-FROM docker.io/library/node:24-slim
+FROM docker.io/library/node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6
+# Security updates newer than the pinned base. The app runs `node` only: npm, corepack and yarn (and
+# the vulnerable packages they bundle) stay out of the image.
 RUN apt-get update \
+	&& apt-get upgrade -y \
 	&& apt-get install -y --no-install-recommends poppler-utils \
 	&& rm -rf /var/lib/apt/lists/* \
+		/usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+		/opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
 	&& mkdir -p /data /newspapers /magazines \
 	&& chown node:node /data
 
