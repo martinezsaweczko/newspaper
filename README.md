@@ -353,6 +353,8 @@ npm run user:logout-all -- ana              # sign ana out of every browser
 Sessions are signed, httpOnly cookies valid for 7 days. Each token carries the user's
 `sessionVersion` from `users.json`; changing a password or running `user:logout-all` bumps it, so
 every existing session of that user stops working on its next request (no restart needed).
+Signing out ends that one session on the server (`revoked_sessions`, a hash kept until the cookie
+would have expired), so a copied cookie stops working too; other devices stay signed in.
 Cookies issued before session versions existed count as version 1 and keep working until then. Failed logins are throttled in memory over
 a 15-minute window: 5 failures per client address + username, 10 per username from any address,
 and 50 per client address across all usernames (slows password spraying without one person's typos
@@ -374,8 +376,11 @@ podman compose exec newspaper node scripts/user.ts add ana   # optional local ad
 
 `compose.yaml` runs two services. `db` is MySQL 8.4 with the named volume `newspaper-db`,
 published on `127.0.0.1:3307` only (for development and a local client; delete the line on a
-server that does not need it). Set `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` before the first
-start: they are fixed when the volume is created. `newspaper` starts once the database is healthy,
+server that does not need it). Set `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` (letters and
+digits) before the first start: they are fixed when the volume is created, and the app container
+refuses to start on the default one. An installation that already runs on the defaults changes them first
+with `ALTER USER 'newspaper'@'%' IDENTIFIED BY '…'` (and `'root'@'%'`, `'root'@'localhost'`), then
+in `.env`. `newspaper` starts once the database is healthy,
 reaches it as `db:3306` (compose sets its `DATABASE_URL`) and applies pending migrations on start.
 It mounts the host folder `NEWSPAPER_HOST_DIR` read-only at `/newspapers` and a named
 volume at `/data`, and publishes port 3000 (`NEWSPAPER_PORT`) plus the metrics port 9464 on
