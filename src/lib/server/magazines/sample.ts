@@ -3,6 +3,7 @@
  * the `pdftoppm` that renders front pages). A scanned PDF has no text layer and gives ''.
  */
 import { execFile } from 'node:child_process';
+import { popplerEnv } from '../poppler.ts';
 
 export interface SampleOptions {
 	/** Pages read from the start (cover, contents, first pages). */
@@ -25,7 +26,8 @@ export function extractSample(
 				killSignal: 'SIGKILL',
 				maxBuffer: 4 * 1024 * 1024,
 				windowsHide: true,
-				encoding: 'utf8'
+				encoding: 'utf8',
+				env: popplerEnv()
 			},
 			(err, stdout) => {
 				if (err) reject(new Error(`${bin} failed: ${err.message.slice(0, 200)}`));
