@@ -11,7 +11,7 @@ import { closeDbHandle } from '#lib/server/db/index.ts';
 import { redactUrl, runMigrations, waitForDb } from '#lib/server/db/migrate.ts';
 import { seedIgnoreFile } from '#lib/server/library/ignore.ts';
 import { errorDetails, errorText } from '#lib/server/error-text.ts';
-import { setSecurityHeaders } from '#lib/server/http/security-headers.ts';
+import { protectStaticFiles, setSecurityHeaders } from '#lib/server/http/security-headers.ts';
 import { magazinesEnabled } from '#lib/server/library/index.ts';
 import { aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
 import { isStopping, markStopping } from '#lib/server/lifecycle.ts';
@@ -34,6 +34,7 @@ export const init: ServerInit = async () => {
 	mkdirSync(config.dataDir, { recursive: true });
 	seedRegionsFile(config.dataDir);
 	seedIgnoreFile(config.dataDir);
+	if (!dev) protectStaticFiles(config.cookieSecure);
 	initMetrics();
 	// newspaper_users / newspaper_readers_active: one cached query per minute at most
 	setDbGauges(cachedLoader(() => gaugeValues(db())));
