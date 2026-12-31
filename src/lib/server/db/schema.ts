@@ -123,9 +123,10 @@ export type TitleSource = (typeof TITLE_SOURCES)[number];
 
 /**
  * One row per magazine title (masthead slug) seen in MAGAZINE_DIR: is it adult content? The flag
- * is per title, never per issue. `adult` null = not classified yet, shown to everyone (the
- * operator's choice). The AI's last answer is kept next to the decision for the admin to review;
- * `source` = 'admin' is final and the AI never overwrites it.
+ * sums up its issues' verdicts (`magazine_files.adult`: any adult issue makes the title adult).
+ * `adult` null = not classified yet, hidden from readers without the adult permission. The AI's
+ * answer is kept next to the decision for the admin to review; `source` = 'admin' is final and the
+ * AI never overwrites it.
  */
 export const magazineTitles = mysqlTable(
 	'magazine_titles',
@@ -172,7 +173,17 @@ export const magazineFiles = mysqlTable('magazine_files', {
 	period: mysqlEnum('period', ISSUE_PERIODS),
 	/** Why the last attempt failed; null once answered. Retried after AI_RETRY_MS. */
 	aiError: varchar('ai_error', { length: 300 }),
-	checkedAt: datetime('checked_at').notNull()
+	checkedAt: datetime('checked_at').notNull(),
+	/** When this version of the file got its current title; null in rows older than the column. */
+	titledAt: datetime('titled_at'),
+	/** The AI's verdict on this version of the file under this title; null = not checked yet. */
+	adult: boolean('adult'),
+	/** 0-100. */
+	adultConfidence: int('adult_confidence'),
+	adultReason: varchar('adult_reason', { length: 500 }),
+	/** Why the last check failed; null once answered. Retried after AI_RETRY_MS. */
+	adultError: varchar('adult_error', { length: 300 }),
+	adultCheckedAt: datetime('adult_checked_at')
 });
 
 export type UserRow = typeof users.$inferSelect;

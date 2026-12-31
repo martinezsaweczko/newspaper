@@ -29,7 +29,7 @@
 
 	/** Where the title stands now, and who put it there. */
 	function state(row: Row): string {
-		if (row.adult === null) return 'Sin clasificar: la ven todos';
+		if (row.adult === null) return 'Sin clasificar: oculta sin permiso +18';
 		const by = row.source === 'admin' ? 'decidido por la administración' : 'según la IA';
 		return `${row.adult ? 'Solo adultos' : 'Para todos'}, ${by}`;
 	}
@@ -45,7 +45,16 @@
 
 	type Choice = { value: 'si' | 'no'; label: string };
 
-	/** Classified (by the AI or an admin): the way to the other side. Unclassified: both. */
+	/** Issues of an open title that readers without +18 do not get yet. */
+	const pendingLine = (n: number) =>
+		n === 1
+			? '1 número por revisar: oculto sin permiso +18.'
+			: `${n} números por revisar: ocultos sin permiso +18.`;
+
+	/**
+	 * Classified (by the AI or an admin): the way to the other side. Unclassified: both. A title
+	 * for everyone with issues held back can also let those out.
+	 */
 	function choicesFor(row: Row): Choice[] {
 		if (row.adult === null) {
 			return [
@@ -55,7 +64,12 @@
 		}
 		return row.adult
 			? [{ value: 'no', label: 'Pasar a para todos' }]
-			: [{ value: 'si', label: 'Pasar a solo adultos' }];
+			: [
+					...(row.held.flagged.length > 0
+						? [{ value: 'no' as const, label: 'Mostrar todos los números' }]
+						: []),
+					{ value: 'si', label: 'Pasar a solo adultos' }
+				];
 	}
 </script>
 
@@ -79,9 +93,9 @@
 
 		<p class="mt-3 max-w-[72ch] text-[14px] text-ink-soft">
 			{data.aiEnabled
-				? 'La IA clasifica cada título nuevo por el texto de su último número y su respuesta se aplica en seguida. Si no estás de acuerdo, cámbiala: tu decisión es definitiva y la IA ya no la toca.'
-				: 'No hay IA configurada (AI_BASE_URL): clasifica tú cada título nuevo.'} Mientras una revista
-			está sin clasificar, la ven todos. Quién puede ver las de adultos se elige en
+				? 'La IA revisa cada número por el texto de sus primeras páginas: si uno es para adultos, la revista entera pasa a solo adultos. Si no estás de acuerdo, cámbiala: tu decisión vale para los números que ya están, y la IA solo revisa los que lleguen después.'
+				: 'No hay IA configurada (AI_BASE_URL): clasifica tú cada título nuevo.'} Lo que está sin clasificar
+			solo lo ve quien tiene permiso +18. Quién puede ver las de adultos se elige en
 			<a
 				class="text-ink underline underline-offset-4"
 				href={resolve('/admin/usuarios?vista=aprobados')}>Usuarios</a
@@ -171,6 +185,25 @@
 						<div class="col-span-2 min-w-0 md:col-span-1">
 							<p class="text-[14px] font-medium text-ink">{state(row)}</p>
 							<p class="text-[13px] text-ink-soft">{aiLine(row)}</p>
+							{#if row.adult === false && row.held.pending > 0}
+								<p class="text-[13px] text-ink-soft tabular-nums">
+									{pendingLine(row.held.pending)}
+								</p>
+							{/if}
+							{#if row.held.flagged.length > 0}
+								<p class="text-[13px] text-ink-soft tabular-nums">
+									{row.adult === false
+										? 'Ocultos sin permiso +18, para adultos según la IA:'
+										: 'Para adultos según la IA:'}
+									{#each row.held.flagged.slice(0, 6) as issue, i (issue.id)}{i > 0 ? ', ' : ' '}<a
+											class="text-ink underline underline-offset-4"
+											href={resolve('/leer/[id]', { id: issue.id })}
+											>{formatIssueDate(issue.date, issue.period)}</a
+										>{/each}{row.held.flagged.length > 6
+										? ` y ${row.held.flagged.length - 6} más`
+										: ''}
+								</p>
+							{/if}
 							{#if row.reviewedAt}
 								<p class="text-[13px] text-ink-soft tabular-nums">
 									Decidido el {formatDateTime(row.reviewedAt)}

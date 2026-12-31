@@ -104,8 +104,8 @@
 					Todavía no hay revistas
 				</h2>
 				<p class="mt-3 text-base leading-relaxed text-ink">
-					Las revistas aparecen aquí en cuanto sus PDF llegan a la carpeta de revistas: cada una por
-					la portada de su último número, bajo el mes de ese número.
+					Las revistas aparecen aquí en cuanto sus PDF llegan a la carpeta y se clasifican: cada una
+					por la portada de su último número, bajo el mes de ese número.
 				</p>
 			</section>
 		{:else}
