@@ -39,12 +39,16 @@ jobs:
       # an unreachable MySQL fails the DB tests instead of skipping them
       REQUIRE_TEST_DB: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Known vulnerabilities in what ships (development tools are left to Dependabot).
+      - run: npm audit --omit=dev --audit-level=high
       # The front-page spec renders real PDFs with pdftoppm.
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils

@@ -1,0 +1,38 @@
+name: Build and test the image
+description: Builds localhost/newspaper:smoke with podman, smoke-tests it and scans it. Pushes nothing.
+inputs:
+  version:
+    description: The version label
+    required: true
+runs:
+  using: composite
+  steps:
+    # The smoke test runs scripts/make-samples.mjs on the runner.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    # Podman builds OCI images by default, which silently drop HEALTHCHECK: --format docker keeps it.
+    - name: Build image with podman (loaded locally, not pushed)
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        podman build --format docker -f Containerfile \
+          --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
+          --label org.opencontainers.image.revision="${GITHUB_SHA}" \
+          --label org.opencontainers.image.version="${VERSION}" \
+          --label org.opencontainers.image.title="newspaper" \
+          -t newspaper:smoke .
+    # MySQL 8.4 and the app on a private podman network, synthetic editions mounted read-only, a
+    # local admin made with the image's CLI, then: tables created by the auto-migrate (SHOW
+    # TABLES), /login 200 without the Google button, /auth/google 404, login cookie, /admin 200,
+    # /thumb/<id> image/jpeg (poppler is in the image), /pdf/<id> writes a reading_events row,
+    # HEALTHCHECK, and :9464/metrics with newspaper_editions_opened_total. The script prints the
+    # container logs when a check fails and removes its containers, network and volume.
+    - name: Smoke test the image
+      shell: bash
+      run: scripts/smoke-image.sh localhost/newspaper:smoke
+    - name: Scan the image (high and critical with a fix)
+      shell: bash
+      run: scripts/scan-image.sh localhost/newspaper:smoke
