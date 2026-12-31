@@ -18,6 +18,9 @@ updates:
       # follows the Node version in .nvmrc
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint does not support TypeScript 7 yet: remove this when it does
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/image]
