@@ -1,7 +1,8 @@
 /**
  * Front pages: page 1 of a PDF rendered to JPEG by pdftoppm (poppler-utils), cached on disk in
  * `DATA_DIR/thumbs/` under sha256(relpath|mtime|size). Concurrent requests for the same file share
- * one render; at most `concurrency` renders run at once; failures are remembered for a while.
+ * one render; at most `concurrency` renders run at once and `maxQueue` wait (beyond that `ThumbnailerBusy`);
+ * failures are remembered for a while.
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -19,9 +20,19 @@ export interface ThumbSource {
 export interface ThumbnailerOptions {
 	cacheDir: string;
 	concurrency?: number;
+	/** Renders that may wait for a slot. */
+	maxQueue?: number;
 	timeoutMs?: number;
 	failureTtlMs?: number;
 	bin?: string;
+}
+
+/** Too many front pages are waiting: try again later. Says nothing about this PDF. */
+export class ThumbnailerBusy extends Error {
+	constructor() {
+		super('too many front pages waiting to be rendered');
+		this.name = 'ThumbnailerBusy';
+	}
 }
 
 export function thumbKey(source: Pick<ThumbSource, 'rel' | 'mtimeMs' | 'size'>): string {
@@ -52,6 +63,7 @@ function run(bin: string, args: string[], timeoutMs: number): Promise<void> {
 export function createThumbnailer({
 	cacheDir,
 	concurrency = 3,
+	maxQueue = 100,
 	timeoutMs = 30_000,
 	failureTtlMs = 10 * 60_000,
 	bin = 'pdftoppm'
@@ -62,13 +74,16 @@ export function createThumbnailer({
 	let running = 0;
 
 	async function withSlot<T>(job: () => Promise<T>): Promise<T> {
-		if (running >= concurrency) await new Promise<void>((resolve) => queue.push(resolve));
-		running += 1;
+		if (running < concurrency) running += 1;
+		else if (queue.length >= maxQueue) throw new ThumbnailerBusy();
+		else await new Promise<void>((resolve) => queue.push(resolve)); // is handed a slot
 		try {
 			return await job();
 		} finally {
-			running -= 1;
-			queue.shift()?.();
+			// pass the slot straight to the next in line, so nobody can take it in between
+			const next = queue.shift();
+			if (next) next();
+			else running -= 1;
 		}
 	}
 
@@ -122,7 +137,7 @@ export function createThumbnailer({
 			if (!pending) {
 				pending = render(source, key, file)
 					.catch((err) => {
-						failures.set(key, Date.now());
+						if (!(err instanceof ThumbnailerBusy)) failures.set(key, Date.now());
 						throw err;
 					})
 					.finally(() => inFlight.delete(key));

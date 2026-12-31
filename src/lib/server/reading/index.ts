@@ -1,4 +1,5 @@
 /** The app-wide reading log, recording from the PDF route without ever failing it. */
+import { errorText } from '../error-text.ts';
 import type { CurrentUser } from '../../types.ts';
 import { db } from '../auth/index.ts';
 import type { ReadingKind } from '../db/schema.ts';
@@ -27,7 +28,7 @@ export function recordReading(user: CurrentUser, facts: EditionFacts, kind: Read
 		(err: unknown) => {
 			if (warned) return;
 			warned = true;
-			console.warn(`[reading] could not record an opening: ${(err as Error)?.message ?? err}`);
+			console.warn(`[reading] could not record an opening: ${errorText(err)}`);
 		}
 	);
 }

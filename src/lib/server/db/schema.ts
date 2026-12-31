@@ -186,6 +186,20 @@ export const magazineFiles = mysqlTable('magazine_files', {
 	adultCheckedAt: datetime('adult_checked_at')
 });
 
+/**
+ * Sessions ended by signing out, until their token expires (auth/revoked.ts). Only a hash and a
+ * date: neither whose session it was nor anything that could sign in.
+ */
+export const revokedSessions = mysqlTable(
+	'revoked_sessions',
+	{
+		/** `sessionId`: SHA-256 (hex) of the token's payload. */
+		id: varchar('id', { length: 64 }).primaryKey(),
+		expiresAt: datetime('expires_at').notNull()
+	},
+	(t) => [index('revoked_sessions_expires_idx').on(t.expiresAt)]
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type MagazineFileRow = typeof magazineFiles.$inferSelect;
 export type MagazineTitleRow = typeof magazineTitles.$inferSelect;

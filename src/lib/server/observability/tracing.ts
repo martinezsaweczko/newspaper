@@ -41,7 +41,7 @@ export function startTracing(config: TelemetryConfig): NodeSDK {
 		serviceName: config.serviceName,
 		// OTEL_TRACES_EXPORTER (otlp, console) or else OTLP over http/protobuf to
 		// OTEL_EXPORTER_OTLP_ENDPOINT, as in the SvelteKit docs. Always behind privateExporter: no
-		// client IP address leaves the process (span-privacy.ts).
+		// client IP address, query string or database value leaves the process (span-privacy.ts).
 		traceExporter: privateExporter(config.traceExporters.map(createExporter)),
 		// No metric readers here: the Prometheus endpoint has its own MeterProvider.
 		metricReaders: [],

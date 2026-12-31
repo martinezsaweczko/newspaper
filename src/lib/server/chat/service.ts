@@ -2,6 +2,7 @@
  * The chat as the routes use it: store (messages.ts), then deliver live over the open streams
  * (presence hub), count (metrics) and trace. Message text never goes into a span, log or metric.
  */
+import { errorText } from '../error-text.ts';
 import type { ChatRead } from '../../chat/types.ts';
 import type { CurrentUser } from '../../types.ts';
 import { userLabel } from '../../user-label.ts';
@@ -31,8 +32,7 @@ const limiter = createRateLimiter([
 const readerKey = (readerId: number) => ({ key: String(readerId) });
 const ADMINS = { admins: true } as const;
 
-const warn = (what: string) => (err: unknown) =>
-	console.warn(`[chat] ${what}: ${(err as Error)?.message ?? err}`);
+const warn = (what: string) => (err: unknown) => console.warn(`[chat] ${what}: ${errorText(err)}`);
 
 /**
  * Push live events, never failing the caller: the message or read mark is already stored, and a

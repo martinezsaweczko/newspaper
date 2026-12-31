@@ -71,10 +71,11 @@ describe('session payloads for both account kinds', () => {
 
 describe('resolveUser', () => {
 	const localUsers = { version: (name: string) => (name === 'root' ? 3 : null) };
+	const isRevoked = async () => false;
 
 	it('resolves local admins by users.json version', async () => {
 		const loadUser = vi.fn();
-		const deps = { secret, localUsers, loadUser };
+		const deps = { secret, localUsers, loadUser, isRevoked };
 		expect(await resolveUser(signSession('root', secret, now, 60, 3), deps, now)).toEqual(
 			localAdmin('root')
 		);
@@ -84,7 +85,12 @@ describe('resolveUser', () => {
 	});
 
 	it('resolves Google accounts by row and session_version', async () => {
-		const deps = { secret, localUsers, loadUser: async (id: number) => (id === 7 ? row() : null) };
+		const deps = {
+			secret,
+			localUsers,
+			isRevoked,
+			loadUser: async (id: number) => (id === 7 ? row() : null)
+		};
 		expect(await resolveUser(signGoogleSession(7, secret, now, 60, 2), deps, now)).toEqual({
 			id: 7,
 			kind: 'google',

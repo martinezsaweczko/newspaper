@@ -1,6 +1,7 @@
 import { building, dev } from '$app/env';
 import { canonicalLegalPath, decideAccess, userLabel } from '#lib/server/auth/current.ts';
 import { db, sessionUser } from '#lib/server/auth/index.ts';
+import { purgeRevoked } from '#lib/server/auth/revoked.ts';
 import { isCrossSiteForm } from '#lib/server/auth/origin.ts';
 import { SESSION_COOKIE } from '#lib/server/auth/session.ts';
 import { presence } from '#lib/server/chat/index.ts';
@@ -9,6 +10,7 @@ import { config, sessionSecret } from '#lib/server/config.ts';
 import { closeDbHandle } from '#lib/server/db/index.ts';
 import { redactUrl, runMigrations, waitForDb } from '#lib/server/db/migrate.ts';
 import { seedIgnoreFile } from '#lib/server/library/ignore.ts';
+import { errorDetails, errorText } from '#lib/server/error-text.ts';
 import { setSecurityHeaders } from '#lib/server/http/security-headers.ts';
 import { magazinesEnabled } from '#lib/server/library/index.ts';
 import { aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
@@ -23,7 +25,7 @@ import {
 	setPresenceGauges
 } from '#lib/server/observability/metrics.ts';
 import { gaugeValues } from '#lib/server/reading/views.ts';
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { mkdirSync } from 'node:fs';
 
 export const init: ServerInit = async () => {
@@ -51,14 +53,18 @@ export const init: ServerInit = async () => {
 	await waitForDb(config.databaseUrl);
 	await runMigrations(db());
 	console.log(`[db] migrations applied on ${redactUrl(config.databaseUrl)}`);
-	// chat messages are kept 6 months: purge at start, then once a day
-	const purge = () =>
+	// chat messages are kept 6 months and sign-outs until their session expires: purge at start,
+	// then once a day
+	const purge = () => {
+		purgeRevoked(db()).catch((err: unknown) =>
+			console.warn(`[auth] could not delete expired sign-outs: ${errorText(err)}`)
+		);
 		purgeMessages(db(), retentionCutoff(new Date())).then(
 			(n) => n > 0 && console.log(`[chat] deleted ${n} messages older than 6 months`),
-			(err: unknown) =>
-				console.warn(`[chat] could not delete old messages: ${(err as Error)?.message ?? err}`)
+			(err: unknown) => console.warn(`[chat] could not delete old messages: ${errorText(err)}`)
 		);
-	void purge();
+	};
+	purge();
 	setInterval(purge, 24 * 60 * 60 * 1000).unref();
 	// magazine titles: record new ones and ask the AI about them, at start and every minute
 	if (magazinesEnabled) {
@@ -92,6 +98,11 @@ export const handle: Handle = async (input) => {
 		recordHttpRequest(route.id, request.method, status, (performance.now() - started) / 1000);
 		recordPageView({ route: route.id, method: request.method, status, contentType, isDataRequest });
 	}
+};
+
+/** Like Kit's own logging, without the values that database errors quote. */
+export const handleError: HandleServerError = ({ kind, error }) => {
+	if (kind === 'unknown') console.error(errorDetails(error));
 };
 
 const guarded: Handle = async ({ event, resolve }) => {

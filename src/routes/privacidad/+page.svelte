@@ -7,7 +7,7 @@
 
 	/**
 	 * Keep this text in sync with what the app really stores: src/lib/server/db/schema.ts (users,
-	 * reading_events), the cookies in auth/session.ts and auth/google.ts, and the observability.
+	 * reading_events, revoked_sessions), the cookies in auth/session.ts and auth/google.ts, and the observability.
 	 * Bump UPDATED on every change to the text.
 	 */
 	const UPDATED = '2026-12-31';
@@ -109,7 +109,8 @@
 		del quiosco. Puedes pedir en cualquier momento que se borre tu cuenta o tu registro de lectura.
 		Para borrar tu cuenta, el administrador la elimina del quiosco y, con ella, todo tu historial de
 		lectura. Los mensajes se borran solos a los 6 meses de enviarse, y antes si se elimina tu
-		cuenta.
+		cuenta. Al cerrar sesión guardamos, durante 8 días como máximo, una huella de esa sesión para
+		que no se pueda volver a usar; no dice de quién era.
 	</p>
 
 	<h2>Con quién los compartimos</h2>

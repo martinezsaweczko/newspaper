@@ -10,7 +10,7 @@ import type * as Http from 'node:http';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isClientAddressKey, privateExporter } from './span-privacy.ts';
+import { cleanUrl, isClientAddressKey, privateExporter } from './span-privacy.ts';
 import { httpInstrumentationConfig } from './tracing.ts';
 
 /** Every attribute name the HTTP instrumentation (old and stable semconv) uses for the peer. */
@@ -36,6 +36,20 @@ describe('isClientAddressKey', () => {
 		'keeps %s',
 		(key) => expect(isClientAddressKey(key)).toBe(false)
 	);
+});
+
+describe('cleanUrl', () => {
+	it.each([
+		[
+			'https://k.example/auth/google/callback?code=SECRET&state=S',
+			'https://k.example/auth/google/callback'
+		],
+		['http://u:pw@ai.local:8080/v1/chat?key=K', 'http://ai.local:8080/v1/chat'],
+		['/leer/bmFjaW9uYWwvYWJj?x=1', '/leer/[id]'],
+		['https://k.example/pdf/m.YWJj?download=1', 'https://k.example/pdf/[id]'],
+		['/admin/lecturas#top', '/admin/lecturas'],
+		['/revistas/hola', '/revistas/hola']
+	])('%s', (url, clean) => expect(cleanUrl(url)).toBe(clean));
 });
 
 describe('spans from a real incoming request', () => {
@@ -66,6 +80,26 @@ describe('spans from a real incoming request', () => {
 		instrumentation.disable();
 		await new Promise((done) => server.close(done));
 		await provider.shutdown();
+	});
+
+	it('carries no query string, edition id or database value', async () => {
+		memory.reset();
+		await (await fetch(`http://127.0.0.1:${port}/pdf/c2VjcmV0?code=SECRET`)).text();
+		const span = provider.getTracer('test').startSpan('db', {
+			attributes: { 'http.url': 'http://k/leer/c2VjcmV0?next=SECRET' }
+		});
+		const err = new Error('Failed query: insert\nparams: SECRET');
+		span.recordException(err);
+		span.setStatus({ code: 2, message: err.message });
+		span.end();
+		await provider.forceFlush();
+		const spans = memory.getFinishedSpans();
+		expect(spans.length).toBeGreaterThanOrEqual(2);
+		for (const s of spans) {
+			const text = JSON.stringify([s.name, s.attributes, s.events, s.status]);
+			expect(text).not.toMatch(/SECRET|c2VjcmV0/);
+		}
+		expect(JSON.stringify(spans.map((s) => s.events))).toContain('params: [removed]');
 	});
 
 	it('has no client address attribute, and keeps the newspaper.* ones', async () => {

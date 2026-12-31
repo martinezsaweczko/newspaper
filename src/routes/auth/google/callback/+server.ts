@@ -1,3 +1,4 @@
+import { errorText } from '#lib/server/error-text.ts';
 import { signInGoogleUser } from '#lib/server/auth/accounts.ts';
 import { FLOW_COOKIE, FLOW_COOKIE_PATH, finishSignIn } from '#lib/server/auth/google.ts';
 import { db, googleClient, userCache } from '#lib/server/auth/index.ts';
@@ -59,7 +60,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	} catch (err) {
 		recordLogin('failure');
 		const reason = err instanceof OidcError ? err.reason : 'internal';
-		console.warn(`[auth] Google sign-in failed (${reason}): ${(err as Error).message}`);
+		console.warn(`[auth] Google sign-in failed (${reason}): ${errorText(err)}`);
 		const code = err instanceof OidcError ? (LOGIN_ERROR[err.reason] ?? 'google') : 'google';
 		target = `/login?error=${code}`;
 	}

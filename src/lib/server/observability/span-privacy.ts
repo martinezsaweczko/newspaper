@@ -1,5 +1,8 @@
 /**
- * Client addresses never leave the process in a trace. The HTTP auto-instrumentation records the
+ * Client addresses, query strings, edition ids and database values never leave the process in a
+ * trace.
+ *
+ * Client addresses: The HTTP auto-instrumentation records the
  * peer of every incoming request (`client.address`, `network.peer.address`, `net.peer.ip`, and
  * `http.client_ip` from X-Forwarded-For), which the privacy policy does not cover.
  *
@@ -12,6 +15,7 @@
  */
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace';
 import { inspect } from 'node:util';
+import { cleanError } from '../error-text.ts';
 
 type ExportResult = Parameters<Parameters<SpanExporter['export']>[1]>[0];
 
@@ -36,12 +40,40 @@ export function isClientAddressKey(key: string): boolean {
 	return CLIENT_ADDRESS_KEYS.has(key) || key.startsWith(REQUEST_HEADER_PREFIX);
 }
 
-/** Removes the client address attributes in place (the span has ended; only exporters read it). */
+/** URL attributes, old and stable semantic conventions, plus SvelteKit's `http.url`. */
+const URL_KEYS = new Set(['http.url', 'http.target', 'url.full', 'url.path']);
+
+/**
+ * A URL without its query string (the OAuth `code` and `state`, searches, account ids in the admin
+ * filters), credentials or edition ids (the file's path in base64url).
+ */
+export function cleanUrl(url: string): string {
+	return url
+		.replace(/[?#].*$/s, '')
+		.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, '$1')
+		.replace(/\/(pdf|thumb|leer)\/[^/]+/, '/$1/[id]');
+}
+
+const cleanErrors = (attributes: Record<string, unknown>) => {
+	for (const key of ['exception.message', 'exception.stacktrace', 'error.message']) {
+		const value = attributes[key];
+		if (typeof value === 'string') attributes[key] = cleanError(value);
+	}
+};
+
+/** Cleans a span in place (it has ended; only exporters read it). */
 export function scrubSpan(span: ReadableSpan): ReadableSpan {
 	const attributes = span.attributes as Record<string, unknown>;
 	for (const key of Object.keys(attributes)) {
-		if (isClientAddressKey(key)) delete attributes[key];
+		const value = attributes[key];
+		if (isClientAddressKey(key) || key === 'url.query') delete attributes[key];
+		else if (URL_KEYS.has(key) && typeof value === 'string') attributes[key] = cleanUrl(value);
 	}
+	cleanErrors(attributes);
+	for (const event of span.events) {
+		if (event.attributes) cleanErrors(event.attributes as Record<string, unknown>);
+	}
+	if (span.status.message) span.status.message = cleanError(span.status.message);
 	return span;
 }
 

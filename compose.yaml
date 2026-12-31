@@ -31,6 +31,17 @@ services:
     build: .
     image: ${NEWSPAPER_IMAGE:-localhost/newspaper:latest}
     restart: unless-stopped
+    # Refuses to start on the default database password, public in this file. A check here and not `:?`
+    # above, which would also stop `podman compose up -d db` (development keeps the defaults).
+    command:
+      - sh
+      - -c
+      - |
+        case "$$DATABASE_URL" in mysql://newspaper:newspaper@*)
+          echo 'Set MYSQL_PASSWORD and MYSQL_ROOT_PASSWORD in .env (see README, "Deploy with a container").' >&2
+          exit 1 ;;
+        esac
+        exec node build
     depends_on:
       db:
         condition: service_healthy
