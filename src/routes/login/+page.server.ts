@@ -45,19 +45,19 @@ export const actions: Actions = {
 		const next = sanitizeNext(String(form.get('next') ?? url.searchParams.get('next') ?? '/'));
 		const address = getClientAddress();
 
-		const wait = loginThrottle.retryAfter(address, username);
-		if (wait > 0) {
-			recordLogin('throttled');
-			return fail(429, { username, message: throttleMessage(wait) });
-		}
 		if (!username || !password) {
 			recordLogin('failure');
 			return fail(400, { username, message: 'Escribe tu usuario y tu contraseña.' });
 		}
+		// counted before the password check: parallel attempts must not slip past the limit
+		const wait = loginThrottle.attempt(address, username);
+		if (wait > 0) {
+			recordLogin('throttled');
+			return fail(429, { username, message: throttleMessage(wait) });
+		}
 
 		const user = await authenticate(config.dataDir, username, password);
 		if (!user) {
-			loginThrottle.fail(address, username);
 			recordLogin('failure');
 			return fail(400, { username, message: 'El usuario y la contraseña no coinciden.' });
 		}

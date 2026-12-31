@@ -270,6 +270,20 @@ describe('login throttle per user', () => {
 		expect(t.retryAfter('10.0.0.3', 'ana', 12)).toBe(0); // user count restarted at 1
 	});
 
+	it('counts parallel attempts before any of them has been checked', () => {
+		const t = make();
+		const waits = Array.from({ length: 30 }, () => t.attempt('10.0.0.1', 'ana', 0));
+		expect(waits.filter((w) => w === 0)).toHaveLength(5);
+	});
+
+	it('successful logins never lock a shared address', () => {
+		const t = make();
+		for (let i = 0; i < 200; i++) {
+			expect(t.attempt('10.0.0.1', `user${i}`, i)).toBe(0);
+			t.succeed('10.0.0.1', `user${i}`);
+		}
+	});
+
 	it('expires after the window', () => {
 		const t = make();
 		for (let i = 0; i < 10; i++) t.fail('10.0.0.1', 'ana', i);
