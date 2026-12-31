@@ -6,7 +6,7 @@
  */
 import { createPresence, type Presence } from './presence.ts';
 
-const HUB_VERSION = 2; // 2: publish() for chat events
+const HUB_VERSION = 3; // 2: publish() for chat events, 3: hasRoom()
 const KEY = Symbol.for('newspaper.chat.presence');
 type Stored = { version: number; hub: Presence };
 const store = globalThis as typeof globalThis & { [KEY]?: Stored | Partial<Presence> };

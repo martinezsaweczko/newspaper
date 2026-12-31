@@ -50,11 +50,14 @@ interface Entry {
 
 export function createPresence({
 	graceMs = 30_000,
+	maxPerMember = 20,
 	// unref: a pending "goes offline" must not keep a stopping process alive
 	setTimer = (fn, ms) => setTimeout(fn, ms).unref(),
 	clearTimer = clearTimeout
 }: {
 	graceMs?: number;
+	/** Open streams one account may hold (its tabs and devices). */
+	maxPerMember?: number;
 	setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
 	clearTimer?: (timer: ReturnType<typeof setTimeout>) => void;
 } = {}) {
@@ -85,6 +88,11 @@ export function createPresence({
 	};
 
 	return {
+		/** May this account open one more stream? Ask before `connect`. */
+		hasRoom(key: string): boolean {
+			return (entries.get(key)?.connections ?? 0) < maxPerMember;
+		},
+
 		/**
 		 * Register an open stream. `send` gets the first `presence` view at once; the returned
 		 * function must be called when the stream ends (it is safe to call twice).

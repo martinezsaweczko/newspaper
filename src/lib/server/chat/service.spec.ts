@@ -80,6 +80,9 @@ describe('chat service (needs local MySQL)', () => {
 			[{ key: String(ana.id) }, 'unread']
 		]);
 		expect(state.published[2].data).toEqual({ count: 1 });
+		// the reader never learns which admin answered; the admins do
+		expect(state.published[0].data).toMatchObject({ sender: 'Administración' });
+		expect(state.published[1].data).toMatchObject({ sender: `admin${n}` });
 		expect(await unreadFor(ana)).toBe(1);
 	});
 

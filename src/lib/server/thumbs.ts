@@ -7,6 +7,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { popplerEnv } from './poppler.ts';
 
 export interface ThumbSource {
 	abs: string;
@@ -34,7 +35,7 @@ function run(bin: string, args: string[], timeoutMs: number): Promise<void> {
 		execFile(
 			bin,
 			args,
-			{ timeout: timeoutMs, killSignal: 'SIGKILL', windowsHide: true },
+			{ timeout: timeoutMs, killSignal: 'SIGKILL', windowsHide: true, env: popplerEnv() },
 			(err, _out, stderr) => {
 				if (err)
 					reject(

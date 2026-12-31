@@ -2,7 +2,9 @@
  * The reading log: who opened which edition, and when. Pure over a Drizzle handle (the app passes
  * `db()`); the PDF route records, the admin dashboard queries.
  *
- * Dedupe: the same reader + edition + kind is recorded once per 30 minutes. A per-process TTL map
+ * Dedupe: every request that serves bytes counts, whatever its Range, and the same reader + edition
+ * + kind is recorded again only after 30 minutes without one (each request renews the window, so a
+ * long reading is one row). A per-process TTL map
  * answers first (it is set before the first await, so the parallel requests a PDF viewer fires
  * cannot both insert); a SQL lookup over `(user_id | local_username, created_at)` is the fallback
  * after a restart or for another process. Rows are kept forever (operator's choice).
@@ -37,15 +39,6 @@ export function parseReaderKey(value: string | null | undefined): Reader | null 
 	return local ? { userId: null, localUsername: local[1] } : null;
 }
 
-/**
- * Does this request start reading the file? A plain GET, or a Range from byte 0. Later chunks
- * (`bytes=65536-`) and suffix ranges (`bytes=-500`) belong to an opening already counted.
- */
-export function isFirstChunk(range: string | null): boolean {
-	if (range === null || range.trim() === '') return true;
-	return /^\s*bytes\s*=\s*0\s*-/i.test(range);
-}
-
 export interface EditionInfo {
 	/** Which shared folder `path` is in; newspaper when left out. */
 	collection?: Collection;
@@ -70,7 +63,7 @@ const readerWhere = (reader: Reader): SQL =>
 
 export function createReadingLog(getDb: () => Db, options: ReadingLogOptions = {}) {
 	const windowMs = options.windowMs ?? DEDUPE_WINDOW_MS;
-	/** key -> time of the last recorded event. */
+	/** key -> time of the last request, recorded or not. */
 	const recent = new Map<string, number>();
 
 	function prune(now: number) {
@@ -94,6 +87,7 @@ export function createReadingLog(getDb: () => Db, options: ReadingLogOptions = {
 				const ms = now.getTime();
 				const last = recent.get(key);
 				if (last !== undefined && ms - last < windowMs) {
+					recent.set(key, ms);
 					span.setAttribute('deduped', true);
 					return false;
 				}

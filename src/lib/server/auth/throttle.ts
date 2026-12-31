@@ -36,6 +36,13 @@ export function createThrottle({ max = 5, windowMs = 15 * 60 * 1000, maxEntries 
 			failures.set(key, list);
 			if (failures.size > maxEntries) sweep(now);
 		},
+		/** Take back the latest failure of `key`. */
+		forgive(key: string): void {
+			const list = failures.get(key);
+			if (!list) return;
+			if (list.length > 1) list.pop();
+			else failures.delete(key);
+		},
 		reset(key: string): void {
 			failures.delete(key);
 		},
@@ -58,7 +65,9 @@ export function throttleKey(username: string): string {
  *   for one window, which is the accepted trade-off on a small private site);
  * - per IP (`perIp`, deliberately high): slows password spraying from one address without letting
  *   one user's mistakes lock everyone else out behind a shared NAT or proxy.
- * A login is blocked when any counter is over its limit.
+ * A login is blocked when any counter is over its limit. `attempt` counts it as a failure before the
+ * (slow) password check, so parallel attempts cannot all pass before the first one is counted;
+ * `succeed` takes it back.
  */
 export function createLoginThrottle({
 	perPair = 5,
@@ -72,7 +81,7 @@ export function createLoginThrottle({
 	const ip = createThrottle({ max: perIp, windowMs, maxEntries });
 	const pairKey = (address: string, name: string) => `${address}\u0000${throttleKey(name)}`;
 
-	return {
+	const limiter = {
 		/** Seconds to wait before trying again, or 0 when allowed. */
 		retryAfter(address: string, name: string, now = Date.now()): number {
 			return Math.max(
@@ -86,12 +95,20 @@ export function createLoginThrottle({
 			user.fail(throttleKey(name), now);
 			ip.fail(address, now);
 		},
-		/** After a successful login: clear that user's keys (the per-IP counter keeps running). */
+		/** Start a login: 0 and counted as a failure, or the seconds to wait (not counted). */
+		attempt(address: string, name: string, now = Date.now()): number {
+			const wait = limiter.retryAfter(address, name, now);
+			if (wait === 0) limiter.fail(address, name, now);
+			return wait;
+		},
+		/** The attempt succeeded: clear that user's keys and take it off the per-IP counter. */
 		succeed(address: string, name: string): void {
 			pair.reset(pairKey(address, name));
 			user.reset(throttleKey(name));
+			ip.forgive(address);
 		}
 	};
+	return limiter;
 }
 
 /** The login message shown while locked: `Demasiados intentos. Vuelve a intentarlo en 5 minutos.` */

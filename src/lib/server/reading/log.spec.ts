@@ -5,7 +5,6 @@ import { readingEvents, users } from '../db/schema.ts';
 import {
 	createReadingLog,
 	filterOptions,
-	isFirstChunk,
 	listReadings,
 	parseReaderKey,
 	readerKey,
@@ -16,18 +15,6 @@ import {
 	type EditionInfo,
 	type Reader
 } from './log.ts';
-
-describe('isFirstChunk', () => {
-	it('counts a plain GET and a Range from byte 0, not later chunks', () => {
-		expect(isFirstChunk(null)).toBe(true);
-		expect(isFirstChunk('')).toBe(true);
-		expect(isFirstChunk('bytes=0-')).toBe(true);
-		expect(isFirstChunk('bytes=0-65535')).toBe(true);
-		expect(isFirstChunk('bytes=65536-131071')).toBe(false);
-		expect(isFirstChunk('bytes=-500')).toBe(false);
-		expect(isFirstChunk('bytes=10-20')).toBe(false);
-	});
-});
 
 describe('reader keys', () => {
 	it('round-trips Google ids and local admins, and rejects anything else', () => {
@@ -81,7 +68,7 @@ describe('reading log (needs local MySQL)', () => {
 		bea = await make('bea@example.com', '');
 	});
 
-	it('records an opening once per 30 minutes, then again after the window', async () => {
+	it('records one row per reading: again only after 30 quiet minutes', async () => {
 		const seen: string[] = [];
 		const log = createReadingLog(() => t!.db, {
 			onRecorded: (e, k) => seen.push(`${e.mastheadSlug}:${k}`)
@@ -89,7 +76,8 @@ describe('reading log (needs local MySQL)', () => {
 		expect(await log.record(ana, voz, 'open', t0)).toBe(true);
 		expect(await log.record(ana, voz, 'open', plus(5))).toBe(false);
 		expect(await log.record(ana, voz, 'open', plus(29))).toBe(false);
-		expect(await log.record(ana, voz, 'open', plus(31))).toBe(true);
+		expect(await log.record(ana, voz, 'open', plus(50))).toBe(false); // still the same reading
+		expect(await log.record(ana, voz, 'open', plus(81))).toBe(true);
 		expect(seen).toEqual(['la-voz:open', 'la-voz:open']);
 		expect((await listReadings(t!.db, {})).total).toBe(2);
 	});

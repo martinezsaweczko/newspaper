@@ -21,6 +21,8 @@ export const GET: RequestHandler = ({ locals, cookies, request }) => {
 	// Shutting down: an empty stream that ends at once; the browser retries, reaching the next process.
 	if (isStopping()) return new Response('retry: 3000\n\n', { headers: SSE_HEADERS });
 	const member = { key: userLabel(user), admin: user.role === 'admin' };
+	// not a 200: the browser does not retry, that tab only misses the live updates
+	if (!presence.hasRoom(member.key)) error(429, 'Demasiadas pestañas abiertas.');
 	const token = cookies.get(SESSION_COOKIE);
 
 	return sseResponse({

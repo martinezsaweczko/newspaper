@@ -9,6 +9,7 @@ import { config, sessionSecret } from '#lib/server/config.ts';
 import { closeDbHandle } from '#lib/server/db/index.ts';
 import { redactUrl, runMigrations, waitForDb } from '#lib/server/db/migrate.ts';
 import { seedIgnoreFile } from '#lib/server/library/ignore.ts';
+import { setSecurityHeaders } from '#lib/server/http/security-headers.ts';
 import { magazinesEnabled } from '#lib/server/library/index.ts';
 import { aiEnabled, titleSync } from '#lib/server/magazines/index.ts';
 import { isStopping, markStopping } from '#lib/server/lifecycle.ts';
@@ -81,6 +82,7 @@ export const handle: Handle = async (input) => {
 	let contentType: string | null = null;
 	try {
 		const response = await guarded(input);
+		setSecurityHeaders(response.headers, config.cookieSecure);
 		status = response.status;
 		contentType = response.headers.get('content-type');
 		return response;
@@ -130,9 +132,6 @@ const guarded: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event);
-	response.headers.set('x-content-type-options', 'nosniff');
-	response.headers.set('referrer-policy', 'same-origin');
-	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	if (isStopping()) response.headers.set('connection', 'close');
 	return response;
 };

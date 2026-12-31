@@ -136,10 +136,12 @@ See README.md for the product overview, configuration and deploy.
   cached `createUserDirectory` (stat per request, re-read on change) and guards every route except
   `/login`, `/auth/google/**` and static assets; `next` redirects are sanitised to same-site relative paths, checked
   after dot-segment normalisation. In-memory login throttle (`createLoginThrottle`): per IP+user 5,
-  per user 10, per IP 50 failures / 15 min, swept and capped.
+  per user 10, per IP 50 failures / 15 min, swept and capped; `attempt` counts before the scrypt
+  check (parallel attempts), `succeed` takes it back.
 - Reading log: `src/lib/server/reading/log.ts` (pure over Drizzle). `/pdf/[id]` records an `open`
-  (or `download`) for the first chunk only (no Range or `bytes=0-`), deduped per reader + edition
-  + kind for 30 min (per-process TTL map set before the first await, SQL lookup as the fallback);
+  (or `download`) for every served GET whatever its Range (a suffix range can be the whole file),
+  deduped per reader + edition + kind until 30 min without a request (per-process TTL map set
+  before the first await and renewed by each request, SQL lookup as the fallback);
   failures never fail the PDF (warn once). Rows carry `user_id` (Google) or `local_username`
   (users.json admin), exactly one, enforced in code (MySQL forbids a CHECK on a cascading FK
   column). Kept forever (operator's choice; privacy notice on `/login` and `/pendiente`). The
@@ -148,6 +150,9 @@ See README.md for the product overview, configuration and deploy.
   via `#lib/admin-url.ts`. Times shown in server local time (`isoFromLocalDateTime`).
 - Front pages: `/thumb/[id]` renders page 1 with `pdftoppm` (poppler-utils, `execFile`, timeout),
   cached in `DATA_DIR/thumbs/` keyed by path+mtime+size, in-flight dedupe, small concurrency cap.
+  Every poppler process runs with `popplerEnv()` (`poppler.ts`): never the app's secrets.
+- Security headers (`http/security-headers.ts`) go on every response from the hook; HSTS only with
+  `COOKIE_SECURE`.
 - Legal pages: `/privacidad` (privacy policy) and `/condiciones` (terms) are public (`LEGAL_PATHS`
   in `auth/current.ts`, open to anonymous, pending and blocked visitors; `/privacidad/` and
   `/condiciones/` get a 308 to the bare path from `canonicalLegalPath` before the guard) for Google's consent
@@ -165,7 +170,7 @@ See README.md for the product overview, configuration and deploy.
   every 20 s, `check` re-resolves the session cookie via `sessionUser` before each ping and ends
   the stream on a block, role change or sign-out everywhere). `chat/presence.ts` (pure, in memory,
   one per process on globalThis) counts streams per `userLabel` key with a 30 s grace after the
-  last one; readers get `{admins}`, admins also `{online: keys[]}`, sent only on change. The root
+  last one; at most 20 streams per account (`hasRoom`, else 429); readers get `{admins}`, admins also `{online: keys[]}`, sent only on change. The root
   layout opens one shared `EventSource` (`#lib/chat/presence.svelte.ts`) for approved accounts;
   `SiteHeader` shows the dot (`PresenceDot.svelte`), `/admin/conectados` the list. Single replica
   only. Not traced (`isLiveStream` in `tracing.ts`), not a page view; gauges
@@ -181,7 +186,9 @@ See README.md for the product overview, configuration and deploy.
   `newspaper_chat_messages_total{direction}` counter and live delivery through
   `presence.publish`: `message` to the reader's key and every admin, `unread {count}` to whoever's
   count changed, `read {readerId, direction}` to both sides. The stream sends the starting
-  `unread` on connect. Shared inbox: every admin sees every conversation. Readers:
+  `unread` on connect. Shared inbox: every admin sees every conversation;
+  what goes to a reader passes `forReader` (admin replies are signed «Administración», never a
+  name, email or login). Readers:
   `ChatWidget.svelte` (root layout) with JSON endpoints `/chat/messages` (GET thread, POST
   `{text}`) and `/chat/read`; they accept only `application/json` (`chat/http.ts`), so a
   cross-site page needs a CORS preflight the app never grants. Admins: `/admin/mensajes`
