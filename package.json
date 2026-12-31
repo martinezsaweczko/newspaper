@@ -69,6 +69,6 @@
 		"drizzle-orm": "^0.45.4",
 		"import-in-the-middle": "^3.6.0",
 		"jose": "^6.2.18",
-		"mysql2": "^3.24.6"
+		"mysql2": "^3.27.0"
 	}
 }
