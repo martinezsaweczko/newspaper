@@ -11,6 +11,7 @@ import { recordChatMessage } from '../observability/metrics.ts';
 import { withSpan } from '../observability/trace.ts';
 import { presence } from './index.ts';
 import {
+	forReader,
 	isChatAdmin,
 	isChatReader,
 	markRead,
@@ -78,7 +79,7 @@ export async function send(
 	const message = result.message;
 	recordChatMessage(message.direction);
 	await deliver('could not deliver a message live', () => {
-		presence.publish(readerKey(message.readerId), 'message', message);
+		presence.publish(readerKey(message.readerId), 'message', forReader(message));
 		presence.publish(ADMINS, 'message', message);
 	});
 	await deliver('could not update the unread count', () =>

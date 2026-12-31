@@ -11,8 +11,8 @@ import type { CurrentUser } from '../../types.ts';
 import type { Db } from '../db/index.ts';
 import { messages, users, type MessageDirection } from '../db/schema.ts';
 
-/** Shown as the author of an admin message whose account no longer exists. */
-export const FORMER_ADMIN = 'Administración';
+/** The author readers see on every admin message; admins see it when the account is gone. */
+export const ADMINISTRATION = 'Administración';
 
 /**
  * The text to store, or null when there is nothing to send or it is too long. Line breaks become
@@ -84,10 +84,14 @@ function toMessage(row: Joined): ChatMessage {
 		direction: row.direction,
 		body: row.body,
 		sentAt: isoFromLocalDateTime(row.createdAt),
-		sender: author || FORMER_ADMIN,
+		sender: author || ADMINISTRATION,
 		read: row.readAt !== null
 	};
 }
+
+/** The message as its reader may see it: an admin's name, email or login stays among the admins. */
+export const forReader = (message: ChatMessage): ChatMessage =>
+	message.direction === 'out' ? { ...message, sender: ADMINISTRATION } : message;
 
 const joined = (db: Db) =>
 	db

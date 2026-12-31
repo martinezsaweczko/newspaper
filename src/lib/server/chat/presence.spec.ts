@@ -33,6 +33,17 @@ describe('createPresence', () => {
 		expect(r.views).toHaveLength(2);
 	});
 
+	it('limits the open streams of one account, not of the others', () => {
+		const hub = createPresence({ maxPerMember: 2 });
+		const leave = hub.connect(reader, () => {});
+		expect(hub.hasRoom(reader.key)).toBe(true);
+		hub.connect(reader, () => {});
+		expect(hub.hasRoom(reader.key)).toBe(false);
+		expect(hub.hasRoom(other.key)).toBe(true);
+		leave();
+		expect(hub.hasRoom(reader.key)).toBe(true);
+	});
+
 	it('sends a view only when it changed', () => {
 		const hub = createPresence();
 		const r = inbox();

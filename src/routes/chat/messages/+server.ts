@@ -1,4 +1,4 @@
-import { thread, isChatReader } from '#lib/server/chat/messages.ts';
+import { forReader, thread, isChatReader } from '#lib/server/chat/messages.ts';
 import { readJson, sendResponse } from '#lib/server/chat/http.ts';
 import { send } from '#lib/server/chat/service.ts';
 import { db } from '#lib/server/auth/index.ts';
@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 	const user = locals.user;
 	if (!isChatReader(user)) error(403, 'Los administradores responden desde Mensajes.');
 	return json(
-		{ messages: await thread(db(), user.id) },
+		{ messages: (await thread(db(), user.id)).map(forReader) },
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 };

@@ -8,7 +8,7 @@ import {
 	chatReaders,
 	cleanBody,
 	conversations,
-	FORMER_ADMIN,
+	ADMINISTRATION,
 	markRead,
 	purgeMessages,
 	retentionCutoff,
@@ -146,7 +146,7 @@ describe('chat messages (needs local MySQL)', () => {
 		await sendMessage(t!.db, marta, 'hola', ana.id, t0);
 		await sendMessage(t!.db, bea, 'hola', null, t0);
 		await t!.db.delete(users).where(eqId(marta.id));
-		expect((await thread(t!.db, ana.id))[0].sender).toBe(FORMER_ADMIN);
+		expect((await thread(t!.db, ana.id))[0].sender).toBe(ADMINISTRATION);
 		await t!.db.delete(users).where(eqId(bea.id));
 		expect(await thread(t!.db, bea.id)).toEqual([]);
 	});
