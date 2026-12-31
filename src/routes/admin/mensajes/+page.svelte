@@ -87,26 +87,27 @@
 						>
 							<option value="">Elige un lector…</option>
 							{#each data.readers as reader (reader.id)}
-								<option value={reader.id} selected={reader.id === data.selected?.id}
-									>{reader.name}{online.has(reader.key) ? ' · en línea' : ''}</option
-								>
+								<option value={reader.id} selected={reader.id === data.selected?.id}>
+									{reader.name}{online.has(reader.key) ? ' · en línea' : ''}
+								</option>
 							{/each}
 						</select>
 					</div>
 					<button
 						type="submit"
 						class="h-11 cursor-pointer rounded-[6px] border border-ink px-3 text-[14px] text-ink hover:bg-shelf"
-						>Abrir</button
 					>
+						Abrir
+					</button>
 				</form>
 
 				<h2
 					class="mt-6 flex items-baseline justify-between border-t-[3px] border-ink pt-2 font-serif text-[20px] font-semibold"
 				>
 					Conversaciones
-					<span class="font-sans text-[14px] font-normal text-ink-soft tabular-nums"
-						>{data.conversations.length}</span
-					>
+					<span class="font-sans text-[14px] font-normal text-ink-soft tabular-nums">
+						{data.conversations.length}
+					</span>
 				</h2>
 				{#if data.conversations.length === 0}
 					<p class="py-4 text-[14px] text-ink-soft">
@@ -130,26 +131,28 @@
 										<span class="flex items-baseline justify-between gap-2">
 											<span
 												class={['truncate text-[15px] text-ink', c.unread > 0 && 'font-semibold']}
-												>{c.name}</span
 											>
-											<span class="flex-none text-[12px] text-ink-soft tabular-nums"
-												>{formatMessageTime(c.last.sentAt, today)}</span
-											>
+												{c.name}
+											</span>
+											<span class="flex-none text-[12px] text-ink-soft tabular-nums">
+												{formatMessageTime(c.last.sentAt, today)}
+											</span>
 										</span>
 										<span class="flex items-center justify-between gap-2">
-											<span class="truncate text-[13px] text-ink-soft"
-												>{c.last.direction === 'out' ? 'Administración: ' : ''}{c.last.body}</span
-											>
+											<span class="truncate text-[13px] text-ink-soft">
+												{c.last.direction === 'out' ? 'Administración: ' : ''}{c.last.body}
+											</span>
 											{#if c.unread > 0}
 												<span
 													class="min-w-5 flex-none rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-													>{c.unread}<span class="sr-only"> sin leer</span></span
 												>
+													{c.unread}<span class="sr-only"> sin leer</span>
+												</span>
 											{/if}
 										</span>
-										<span class="sr-only"
-											>{online.has(keyOf(c.readerId)) ? 'en línea' : 'desconectado'}</span
-										>
+										<span class="sr-only">
+											{online.has(keyOf(c.readerId)) ? 'en línea' : 'desconectado'}
+										</span>
 									</span>
 								</a>
 							</li>
@@ -172,8 +175,9 @@
 						<a
 							href={resolve('/admin/mensajes')}
 							class="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-[6px] px-2 text-[14px] text-ink hover:bg-shelf lg:hidden"
-							><span aria-hidden="true">‹</span> Conversaciones</a
 						>
+							<span aria-hidden="true">‹</span> Conversaciones
+						</a>
 						<h2 class="font-serif text-[20px] leading-tight font-semibold">{person.name}</h2>
 						<p class="mt-0.5 flex items-center gap-2 text-[13px] text-ink-soft">
 							<PresenceDot online={online.has(person.key)} />
@@ -221,17 +225,18 @@
 								type="submit"
 								disabled={sending}
 								class="h-12 cursor-pointer rounded-[6px] bg-ink px-4 text-[15px] font-medium text-on-ink hover:opacity-90 disabled:cursor-progress disabled:opacity-60"
-								>Enviar</button
 							>
+								Enviar
+							</button>
 						</div>
 						<p id="texto-hint" class="mt-1 min-h-4 text-[12px]" aria-live="polite">
 							{#if form?.error}
 								<span class="text-error">{form.error}</span>
 							{:else}
-								<span class="text-ink-soft"
-									>Intro para enviar · Mayús+Intro para una línea nueva · todos los administradores
-									ven esta conversación</span
-								>
+								<span class="text-ink-soft">
+									Intro para enviar · Mayús+Intro para una línea nueva · todos los administradores
+									ven esta conversación
+								</span>
 							{/if}
 						</p>
 					</form>

@@ -65,8 +65,9 @@
 									download
 									class="-ml-1 inline-flex min-h-11 items-center rounded-[6px] px-1 text-[14px] text-ink-soft underline-offset-4 hover:text-ink hover:underline sm:min-h-0"
 									aria-label={`Descargar en PDF el número de ${formatIssueShort(edition.date, edition.period)}`}
-									>Descargar PDF</a
 								>
+									Descargar PDF
+								</a>
 							{/snippet}
 						</FrontPage>
 					</li>

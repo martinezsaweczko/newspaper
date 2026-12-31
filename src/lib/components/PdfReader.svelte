@@ -218,21 +218,27 @@
 				class="min-h-11 min-w-11 cursor-pointer rounded-[6px] text-[18px] text-ink hover:bg-shelf disabled:cursor-default disabled:opacity-40"
 				onclick={() => setZoom(zoomIndex - 1)}
 				disabled={zoomIndex === 0}
-				aria-label="Reducir">−</button
+				aria-label="Reducir"
 			>
+				−
+			</button>
 			<button
 				type="button"
 				class="min-h-11 min-w-16 cursor-pointer rounded-[6px] px-2 text-[14px] text-ink tabular-nums hover:bg-shelf"
 				onclick={() => setZoom(ZOOMS.indexOf(1))}
-				aria-label="Ajustar al ancho">{Math.round(zoom * 100)} %</button
+				aria-label="Ajustar al ancho"
 			>
+				{Math.round(zoom * 100)} %
+			</button>
 			<button
 				type="button"
 				class="min-h-11 min-w-11 cursor-pointer rounded-[6px] text-[18px] text-ink hover:bg-shelf disabled:cursor-default disabled:opacity-40"
 				onclick={() => setZoom(zoomIndex + 1)}
 				disabled={zoomIndex === ZOOMS.length - 1}
-				aria-label="Ampliar">+</button
+				aria-label="Ampliar"
 			>
+				+
+			</button>
 		</div>
 	</div>
 {/if}

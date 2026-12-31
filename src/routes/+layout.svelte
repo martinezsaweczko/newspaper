@@ -43,14 +43,16 @@
 			<a
 				href={resolve('/privacidad')}
 				class="flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-				>Política de privacidad</a
 			>
+				Política de privacidad
+			</a>
 			<span aria-hidden="true">·</span>
 			<a
 				href={resolve('/condiciones')}
 				class="flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-				>Condiciones del servicio</a
 			>
+				Condiciones del servicio
+			</a>
 		</nav>
 	</footer>
 {/if}

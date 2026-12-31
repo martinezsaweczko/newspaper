@@ -98,8 +98,10 @@
 			solo lo ve quien tiene permiso +18. Quién puede ver las de adultos se elige en
 			<a
 				class="text-ink underline underline-offset-4"
-				href={resolve('/admin/usuarios?vista=aprobados')}>Usuarios</a
-			>.
+				href={resolve('/admin/usuarios?vista=aprobados')}
+			>
+				Usuarios
+			</a>.
 		</p>
 
 		<nav aria-label="Clasificación de las revistas" class="mt-4 flex flex-wrap gap-1">
@@ -121,10 +123,11 @@
 								? 'bg-ink text-on-ink'
 								: 'border border-hairline text-ink-soft'
 						]}
-						>{data.counts[tab.view]}<span class="sr-only">
-							{data.counts[tab.view] === 1 ? 'revista' : 'revistas'}</span
-						></span
 					>
+						{data.counts[tab.view]}<span class="sr-only">
+							{data.counts[tab.view] === 1 ? 'revista' : 'revistas'}
+						</span>
+					</span>
 				</a>
 			{/each}
 		</nav>
@@ -165,8 +168,10 @@
 								{#if row.latest}
 									<a
 										class="underline-offset-4 hover:underline"
-										href={resolve('/revistas/[slug]', { slug: row.slug })}>{row.name}</a
+										href={resolve('/revistas/[slug]', { slug: row.slug })}
 									>
+										{row.name}
+									</a>
 								{:else}
 									{row.name}
 								{/if}
@@ -198,8 +203,9 @@
 									{#each row.held.flagged.slice(0, 6) as issue, i (issue.id)}{i > 0 ? ', ' : ' '}<a
 											class="text-ink underline underline-offset-4"
 											href={resolve('/leer/[id]', { id: issue.id })}
-											>{formatIssueDate(issue.date, issue.period)}</a
-										>{/each}{row.held.flagged.length > 6
+										>
+											{formatIssueDate(issue.date, issue.period)}
+										</a>{/each}{row.held.flagged.length > 6
 										? ` y ${row.held.flagged.length - 6} más`
 										: ''}
 								</p>

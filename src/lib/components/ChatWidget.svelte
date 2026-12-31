@@ -148,8 +148,10 @@
 					type="button"
 					onclick={hide}
 					class="min-h-11 min-w-11 cursor-pointer rounded-[6px] text-[22px] leading-none text-ink hover:bg-shelf"
-					aria-label="Cerrar los mensajes">×</button
+					aria-label="Cerrar los mensajes"
 				>
+					×
+				</button>
 			</div>
 		</header>
 
@@ -160,8 +162,9 @@
 					type="button"
 					onclick={load}
 					class="min-h-11 cursor-pointer rounded-[6px] px-3 text-[14px] text-ink underline underline-offset-4"
-					>Reintentar</button
 				>
+					Reintentar
+				</button>
 			</div>
 		{:else if !loaded}
 			<p class="flex flex-1 items-center justify-center text-[14px] text-ink-soft">Cargando…</p>
@@ -191,16 +194,17 @@
 					type="submit"
 					disabled={sending || tooLong || text.trim() === ''}
 					class="h-12 cursor-pointer rounded-[6px] bg-ink px-4 text-[15px] font-medium text-on-ink hover:opacity-90 disabled:cursor-default disabled:opacity-50"
-					>Enviar</button
 				>
+					Enviar
+				</button>
 			</div>
 			<p id="chat-hint" class="mt-1 min-h-4 text-[12px]" aria-live="polite">
 				{#if error}
 					<span class="text-error">{error}</span>
 				{:else if length > MAX_MESSAGE_LENGTH - 200}
-					<span class={tooLong ? 'text-error' : 'text-ink-soft'}
-						>{length} / {MAX_MESSAGE_LENGTH} caracteres</span
-					>
+					<span class={tooLong ? 'text-error' : 'text-ink-soft'}>
+						{length} / {MAX_MESSAGE_LENGTH} caracteres
+					</span>
 				{:else}
 					<span class="text-ink-soft">Intro para enviar · Mayús+Intro para una línea nueva</span>
 				{/if}
@@ -225,7 +229,8 @@
 	{#if live.unread > 0}
 		<span
 			class="min-w-5 rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-			>{live.unread}<span class="sr-only"> sin leer</span></span
 		>
+			{live.unread}<span class="sr-only"> sin leer</span>
+		</span>
 	{/if}
 </button>

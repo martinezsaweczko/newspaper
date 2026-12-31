@@ -106,10 +106,11 @@
 								? 'bg-ink text-on-ink'
 								: 'border border-hairline text-ink-soft'
 						]}
-						>{data.counts[tab.view]}<span class="sr-only">
-							{data.counts[tab.view] === 1 ? 'cuenta' : 'cuentas'}</span
-						></span
 					>
+						{data.counts[tab.view]}<span class="sr-only">
+							{data.counts[tab.view] === 1 ? 'cuenta' : 'cuentas'}
+						</span>
+					</span>
 				</a>
 			{/each}
 		</nav>
@@ -136,9 +137,9 @@
 							<p class="truncate font-serif text-[17px] font-semibold">
 								{row.name}
 								{#if row.role === 'admin'}
-									<span class="ml-1 font-sans text-[13px] font-normal text-ink-soft"
-										>· Administrador</span
-									>
+									<span class="ml-1 font-sans text-[13px] font-normal text-ink-soft">
+										· Administrador
+									</span>
 								{/if}
 								{#if row.id === data.me}
 									<span class="ml-1 font-sans text-[13px] font-normal text-ink-soft">· Tú</span>

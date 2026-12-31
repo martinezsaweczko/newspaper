@@ -66,8 +66,9 @@
 				href={resolve(csvUrl(filters))}
 				download
 				class="flex h-10 flex-none items-center self-start rounded-[6px] border border-control px-4 text-[14px] font-medium hover:bg-shelf sm:self-auto"
-				>Descargar CSV</a
 			>
+				Descargar CSV
+			</a>
 		</div>
 
 		<form
@@ -80,11 +81,11 @@
 				<select name="usuario" class={field}>
 					<option value="">Todos</option>
 					{#each data.options.readers as reader (reader.key)}
-						<option value={reader.key} selected={reader.key === q.usuario}
-							>{readerName(reader)}{reader.email && reader.email !== reader.name
+						<option value={reader.key} selected={reader.key === q.usuario}>
+							{readerName(reader)}{reader.email && reader.email !== reader.name
 								? ` (${reader.email})`
-								: ''}</option
-						>
+								: ''}
+						</option>
 					{/each}
 				</select>
 			</label>
@@ -93,9 +94,9 @@
 				<select name="periodico" class={field}>
 					<option value="">Todos</option>
 					{#each data.options.newspapers as paper (paper.slug)}
-						<option value={paper.slug} selected={paper.slug === q.periodico}
-							>{paper.masthead}</option
-						>
+						<option value={paper.slug} selected={paper.slug === q.periodico}>
+							{paper.masthead}
+						</option>
 					{/each}
 				</select>
 			</label>
@@ -134,14 +135,16 @@
 				<button
 					type="submit"
 					class="h-10 cursor-pointer rounded-[6px] bg-ink px-4 text-[14px] font-medium text-on-ink hover:opacity-90"
-					>Filtrar</button
 				>
+					Filtrar
+				</button>
 				{#if filtered}
 					<a
 						href={resolve('/admin/lecturas')}
 						class="-my-2 flex min-h-11 items-center text-[14px] whitespace-nowrap underline underline-offset-4"
-						>Quitar filtros</a
 					>
+						Quitar filtros
+					</a>
 				{/if}
 			</div>
 		</form>
@@ -160,23 +163,27 @@
 				aria-label="Páginas"
 				class="mt-4 flex items-center justify-between gap-4 border-t border-hairline pt-3 text-[14px]"
 			>
-				<span class="text-ink-soft tabular-nums"
-					>{formatCount(data.from)}–{formatCount(data.to)} de {formatCount(data.total)}</span
-				>
+				<span class="text-ink-soft tabular-nums">
+					{formatCount(data.from)}–{formatCount(data.to)} de {formatCount(data.total)}
+				</span>
 				<span class="flex gap-4">
 					{#if q.pagina > 1}
 						<a
 							href={resolve(logUrl(filters, q.pagina - 1))}
 							rel="prev"
-							class="-my-2 flex min-h-11 items-center underline underline-offset-4">Anteriores</a
+							class="-my-2 flex min-h-11 items-center underline underline-offset-4"
 						>
+							Anteriores
+						</a>
 					{/if}
 					{#if q.pagina < data.pages}
 						<a
 							href={resolve(logUrl(filters, q.pagina + 1))}
 							rel="next"
-							class="-my-2 flex min-h-11 items-center underline underline-offset-4">Siguientes</a
+							class="-my-2 flex min-h-11 items-center underline underline-offset-4"
 						>
+							Siguientes
+						</a>
 					{/if}
 				</span>
 			</nav>

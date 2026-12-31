@@ -32,8 +32,9 @@
 					href={resolve('/')}
 					data-sveltekit-reload
 					class="flex h-12 items-center rounded-[6px] bg-ink px-5 text-base font-medium text-on-ink transition-opacity hover:opacity-90"
-					>Comprobar de nuevo</a
 				>
+					Comprobar de nuevo
+				</a>
 			{/if}
 			<form method="POST" action="/logout">
 				<button
@@ -52,14 +53,16 @@
 			<a
 				href={resolve('/privacidad')}
 				class="-my-3 flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-				>Política de privacidad</a
 			>
+				Política de privacidad
+			</a>
 			<span aria-hidden="true">·</span>
 			<a
 				href={resolve('/condiciones')}
 				class="-my-3 flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-				>Condiciones del servicio</a
 			>
+				Condiciones del servicio
+			</a>
 		</nav>
 	</main>
 </div>

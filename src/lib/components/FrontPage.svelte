@@ -53,8 +53,9 @@
 				<div
 					class="flex h-full flex-col items-center justify-center gap-3 bg-sheet px-4 text-center"
 				>
-					<span class="font-serif text-xl leading-tight font-bold text-ink">{edition.masthead}</span
-					>
+					<span class="font-serif text-xl leading-tight font-bold text-ink">
+						{edition.masthead}
+					</span>
 					<span class="text-[13px] text-ink-soft">Portada no disponible. Abre la edición.</span>
 					<span class="sr-only">{alt}</span>
 				</div>

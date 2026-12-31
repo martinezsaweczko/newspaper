@@ -35,8 +35,9 @@
 				<a
 					href={resolve('/admin/usuarios?vista=pendientes')}
 					class="flex h-10 flex-none items-center self-start rounded-[6px] bg-ink px-4 text-[14px] font-medium text-on-ink tabular-nums hover:opacity-90 sm:self-auto"
-					>Pendientes: {data.pending}</a
 				>
+					Pendientes: {data.pending}
+				</a>
 			{/if}
 		</div>
 
@@ -55,17 +56,21 @@
 						<dd class="mt-1">
 							<span
 								class="font-serif text-[26px] leading-none font-semibold tabular-nums sm:text-[30px]"
-								>{formatCount(window.openings)}</span
 							>
-							<span class="block text-[13px] text-ink-soft sm:ml-1 sm:inline sm:text-[14px]"
-								>{window.openings === 1 ? 'apertura' : 'aperturas'}</span
-							>
+								{formatCount(window.openings)}
+							</span>
+							<span class="block text-[13px] text-ink-soft sm:ml-1 sm:inline sm:text-[14px]">
+								{window.openings === 1 ? 'apertura' : 'aperturas'}
+							</span>
 						</dd>
 						<dd class="mt-2 text-[13px] text-ink tabular-nums sm:text-[14px]">
-							<span class="block sm:inline">{plural(window.readers, 'lector', 'lectores')}</span
-							><span class="hidden px-1 text-ink-soft sm:inline" aria-hidden="true">·</span><span
-								class="block sm:inline">{plural(window.newspapers, 'periódico', 'periódicos')}</span
-							>
+							<span class="block sm:inline">
+								{plural(window.readers, 'lector', 'lectores')}
+							</span><span class="hidden px-1 text-ink-soft sm:inline" aria-hidden="true">
+								·
+							</span><span class="block sm:inline">
+								{plural(window.newspapers, 'periódico', 'periódicos')}
+							</span>
 						</dd>
 					</div>
 				{/each}
@@ -92,19 +97,20 @@
 									<a
 										href={resolve(logUrl({ periodico: paper.slug }))}
 										class="min-w-0 truncate font-serif text-[17px] font-semibold underline-offset-4 hover:underline"
-										>{paper.masthead}</a
 									>
-									<span class="flex-none text-[14px] tabular-nums"
-										>{formatCount(paper.openings)}
+										{paper.masthead}
+									</a>
+									<span class="flex-none text-[14px] tabular-nums">
+										{formatCount(paper.openings)}
 										<span class="text-ink-soft">
-											· {plural(paper.readers, 'lector', 'lectores')}</span
-										></span
-									>
+											· {plural(paper.readers, 'lector', 'lectores')}
+										</span>
+									</span>
 								</div>
 								<div class="mt-1 flex items-center gap-3">
-									<span class="w-28 flex-none truncate text-[13px] text-ink-soft"
-										>{paper.region}</span
-									>
+									<span class="w-28 flex-none truncate text-[13px] text-ink-soft">
+										{paper.region}
+									</span>
 									<span class="h-1.5 flex-1" aria-hidden="true">
 										<span
 											class="block h-full rounded-full bg-signal"
@@ -133,9 +139,9 @@
 							<tr class="text-left text-[13px] text-ink-soft">
 								<th scope="col" class="w-full py-2 font-normal">Lector</th>
 								<th scope="col" class="py-2 text-right font-normal">Aperturas</th>
-								<th scope="col" class="hidden py-2 pl-4 text-right font-normal sm:table-cell"
-									>Periódicos</th
-								>
+								<th scope="col" class="hidden py-2 pl-4 text-right font-normal sm:table-cell">
+									Periódicos
+								</th>
 								<th scope="col" class="py-2 pl-4 text-right font-normal">Última</th>
 							</tr>
 						</thead>
@@ -146,19 +152,20 @@
 										<a
 											href={resolve(logUrl({ usuario: reader.key }))}
 											class="block truncate font-medium underline-offset-4 hover:underline"
-											>{reader.local ? `admin local: ${reader.name}` : reader.name}</a
 										>
+											{reader.local ? `admin local: ${reader.name}` : reader.name}
+										</a>
 										{#if reader.email && reader.email !== reader.name}
 											<span class="block truncate text-[13px] text-ink-soft">{reader.email}</span>
 										{/if}
 									</td>
 									<td class="py-2.5 text-right tabular-nums">{formatCount(reader.openings)}</td>
-									<td class="hidden py-2.5 pl-4 text-right tabular-nums sm:table-cell"
-										>{formatCount(reader.newspapers)}</td
-									>
-									<td class="py-2.5 pl-4 text-right whitespace-nowrap text-ink-soft tabular-nums"
-										>{formatDateTime(reader.lastAt)}</td
-									>
+									<td class="hidden py-2.5 pl-4 text-right tabular-nums sm:table-cell">
+										{formatCount(reader.newspapers)}
+									</td>
+									<td class="py-2.5 pl-4 text-right whitespace-nowrap text-ink-soft tabular-nums">
+										{formatDateTime(reader.lastAt)}
+									</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -173,8 +180,9 @@
 				<a
 					href={resolve('/admin/lecturas')}
 					class="-my-2 flex min-h-11 items-center text-[14px] underline underline-offset-4"
-					>Ver todas las lecturas</a
 				>
+					Ver todas las lecturas
+				</a>
 			</div>
 			{#if data.recent.length === 0}
 				<p class="mt-3 text-[14px] text-ink-soft">
