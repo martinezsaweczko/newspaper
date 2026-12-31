@@ -106,7 +106,7 @@ See README.md for the product overview, configuration and deploy.
 ## Backend
 
 - DB: MySQL 8.4 (compose `db` service) via Drizzle + mysql2. Schema `src/lib/server/db/schema.ts`
-  (`users`, `reading_events`), migrations in `/drizzle` from `npm run db:generate`, applied by the
+  (`users`, `reading_events`, `messages`, `magazine_titles`, `magazine_files`, `revoked_sessions`), migrations in `/drizzle` from `npm run db:generate`, applied by the
   `init` hook at start (after `waitForDb`), never during `vite build`. `DATABASE_URL` is required
   (Kit validates env at build time: the Containerfile builds with a placeholder that is not baked
   in). Pool on globalThis outside production (`getDbHandle`, no HMR leaks), `timezone: 'Z'`,
@@ -139,7 +139,9 @@ See README.md for the product overview, configuration and deploy.
 - Auth: `DATA_DIR/users.json` with scrypt hashes (node:crypto, no auth deps), HMAC-signed session
   cookie (`SESSION_SECRET`, httpOnly, sameSite=lax, `COOKIE_SECURE` off by default for plain-http LAN).
   Tokens carry the user's `sessionVersion` (`v`; absent = 1 for pre-version tokens); a password
-  change or `user:logout-all` bumps it, revoking every session. `hooks.server.ts` checks it via the
+  change or `user:logout-all` bumps it, revoking every session. `/logout` ends one session, of either
+  kind: `sessionId` (hash of the signed payload) goes to `revoked_sessions` until it expires
+  (`auth/revoked.ts`: the list is read every 5 s at most, own logouts count at once). `hooks.server.ts` checks it via the
   cached `createUserDirectory` (stat per request, re-read on change) and guards every route except
   `/login`, `/auth/google/**` and static assets; `next` redirects are sanitised to same-site relative paths, checked
   after dot-segment normalisation. In-memory login throttle (`createLoginThrottle`): per IP+user 5,
@@ -156,7 +158,9 @@ See README.md for the product overview, configuration and deploy.
   `desde`/`hasta` and 50 per page, `/admin/lecturas.csv`) is built by `reading/views.ts`; links
   via `#lib/admin-url.ts`. Times shown in server local time (`isoFromLocalDateTime`).
 - Front pages: `/thumb/[id]` renders page 1 with `pdftoppm` (poppler-utils, `execFile`, timeout),
-  cached in `DATA_DIR/thumbs/` keyed by path+mtime+size, in-flight dedupe, small concurrency cap.
+  cached in `DATA_DIR/thumbs/` keyed by path+mtime+size, in-flight dedupe, 3 renders at once and 100
+  waiting (then 503 + `Retry-After`; `FrontPage.svelte` retries twice). Browser caching is
+  `cacheControl` (`http/cache.ts`): magazines are never reused without asking the server.
   Every poppler process runs with `popplerEnv()` (`poppler.ts`): never the app's secrets.
 - Security headers (`http/security-headers.ts`) go on every response from the hook; HSTS only with
   `COOKIE_SECURE`.
@@ -213,7 +217,9 @@ See README.md for the product overview, configuration and deploy.
   instrumentation off); custom spans via `withSpan` in `trace.ts`. Every exporter (`otlp`,
   `console`) is wrapped by `privateExporter` (`span-privacy.ts`), which strips client IPs
   (`client.address`, `network.peer.address`, `net.peer.ip`, `http.client_ip`,
-  `http.request.header.*`) from all spans. The app's own bundle is excluded
+  `http.request.header.*`), query strings and edition ids in URLs (`cleanUrl`) and the values in
+  database errors from all spans. Logs too: print errors with `errorText`/`errorDetails`
+  (`error-text.ts`, also the `handleError` hook), never `err.message` of a query. The app's own bundle is excluded
   from import-in-the-middle (wrapping it broke Kit's runtime: every request a 500). Metrics: our
   own MeterProvider + `PrometheusExporter({ preventServerStart: true })`, served by our own
   `node:http` server on `METRICS_PORT` (9464, `0` disables, busy port = warning) that checks the

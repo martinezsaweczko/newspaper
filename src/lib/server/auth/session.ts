@@ -1,5 +1,5 @@
 /** HMAC-signed tokens: `base64url(json).base64url(hmac-sha256)`. Pure. */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_COOKIE = 'np_session';
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -57,6 +57,17 @@ export function readToken(
 	}
 }
 
+/** Makes every sign-in its own session, also two of one account within the same second. */
+const nonce = () => randomBytes(9).toString('base64url');
+
+/**
+ * What names one session: a hash of the signed payload, not of the whole token. It also works for
+ * tokens signed before sessions had a nonce, and the stored value cannot be used to sign in.
+ */
+export function sessionId(token: string): string {
+	return createHash('sha256').update(token.split('.')[0]).digest('hex');
+}
+
 export function signSession(
 	user: string,
 	secret: string,
@@ -64,7 +75,8 @@ export function signSession(
 	ttlSeconds = SESSION_TTL_SECONDS,
 	version = 1
 ): string {
-	return signToken({ u: user, exp: Math.floor(now / 1000) + ttlSeconds, v: version }, secret);
+	const exp = Math.floor(now / 1000) + ttlSeconds;
+	return signToken({ u: user, exp, v: version, n: nonce() }, secret);
 }
 
 export function signGoogleSession(
@@ -74,7 +86,8 @@ export function signGoogleSession(
 	ttlSeconds = SESSION_TTL_SECONDS,
 	version = 1
 ): string {
-	return signToken({ k: 'g', id, exp: Math.floor(now / 1000) + ttlSeconds, v: version }, secret);
+	const exp = Math.floor(now / 1000) + ttlSeconds;
+	return signToken({ k: 'g', id, exp, v: version, n: nonce() }, secret);
 }
 
 const validVersion = (v: unknown): v is number =>

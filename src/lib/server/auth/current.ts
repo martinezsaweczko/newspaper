@@ -4,7 +4,7 @@
  */
 import type { CurrentUser } from '../../types.ts';
 import type { UserRow } from '../db/schema.ts';
-import { verifyAnySession } from './session.ts';
+import { sessionId, verifyAnySession } from './session.ts';
 
 /** A users.json account: always an approved admin. */
 export function localAdmin(name: string): CurrentUser {
@@ -32,8 +32,8 @@ export function fromRow(row: UserRow): CurrentUser {
 }
 
 /**
- * The user behind a session cookie, or null when the token is invalid or expired, the account is
- * gone, or the token's version is older than the account's (sign-out everywhere, block, role
+ * The user behind a session cookie, or null when the token is invalid or expired, that session was
+ * signed out, the account is gone, or the token's version is older than the account's (sign-out everywhere, block, role
  * change, password change).
  */
 export async function resolveUser(
@@ -42,11 +42,13 @@ export async function resolveUser(
 		secret: string;
 		localUsers: { version(name: string): number | null };
 		loadUser: (id: number) => Promise<UserRow | null>;
+		/** Was this session (`sessionId`) ended by signing out? */
+		isRevoked: (id: string) => Promise<boolean>;
 	},
 	now = Date.now()
 ): Promise<CurrentUser | null> {
 	const session = verifyAnySession(token, deps.secret, now);
-	if (!session) return null;
+	if (!token || !session || (await deps.isRevoked(sessionId(token)))) return null;
 	if (session.kind === 'local') {
 		return deps.localUsers.version(session.user) === session.v ? localAdmin(session.user) : null;
 	}

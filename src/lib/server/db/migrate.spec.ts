@@ -24,6 +24,7 @@ describe('migrations (needs local MySQL)', () => {
 			'magazine_titles',
 			'messages',
 			'reading_events',
+			'revoked_sessions',
 			'users'
 		]);
 		const [indexes] = await t.pool.query(
@@ -48,7 +49,7 @@ describe('migrations (needs local MySQL)', () => {
 			expect.arrayContaining(['messages_created_idx', 'messages_reader_idx', 'messages_unread_idx'])
 		);
 		const [journal] = await t.pool.query('SELECT COUNT(*) AS n FROM __drizzle_migrations');
-		expect((journal as { n: number }[])[0].n).toBe(7);
+		expect((journal as { n: number }[])[0].n).toBe(8);
 	});
 });
 

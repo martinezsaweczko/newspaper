@@ -1,3 +1,4 @@
+import { errorText } from '#lib/server/error-text.ts';
 import { userLabel } from '#lib/server/auth/current.ts';
 import { sessionUser } from '#lib/server/auth/index.ts';
 import { SESSION_COOKIE } from '#lib/server/auth/session.ts';
@@ -32,8 +33,7 @@ export const GET: RequestHandler = ({ locals, cookies, request }) => {
 			// the unread badge starts from the database; later changes arrive as `unread` events
 			unreadFor(user).then(
 				(count) => count !== null && send('unread', { count }),
-				(err: unknown) =>
-					console.warn(`[chat] could not count unread messages: ${(err as Error)?.message ?? err}`)
+				(err: unknown) => console.warn(`[chat] could not count unread messages: ${errorText(err)}`)
 			);
 			return leave;
 		},

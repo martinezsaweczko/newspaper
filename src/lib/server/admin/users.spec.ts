@@ -282,7 +282,8 @@ describe('deleting an account (needs local MySQL)', () => {
 		const deps = {
 			secret,
 			localUsers: { version: () => null },
-			loadUser: (id: number) => findUserById(t!.db, id)
+			loadUser: (id: number) => findUserById(t!.db, id),
+			isRevoked: async () => false
 		};
 		const before = await resolveUser(token, deps);
 		expect(before).toMatchObject({ id: reader, status: 'approved' });
