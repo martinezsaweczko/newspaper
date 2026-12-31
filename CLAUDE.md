@@ -164,6 +164,11 @@ See README.md for the product overview, configuration and deploy.
   Every poppler process runs with `popplerEnv()` (`poppler.ts`): never the app's secrets.
 - Security headers (`http/security-headers.ts`) go on every response from the hook; HSTS only with
   `COOKIE_SECURE`.
+- Content-Security-Policy (`http/csp.ts`, given to Kit in `vite.config.ts`, HTML pages only):
+  report-only for now. A new outside origin, inline script or `<style>` needs a change there. Test it
+  with `node build` (the dev server allows inline styles). Browsers post to the public `/csp-report`
+  (16 KB, `parseCspReport` keeps fixed values only, one log line per kind an hour, counter
+  `newspaper_csp_reports_total{directive,blocked}`).
 - Legal pages: `/privacidad` (privacy policy) and `/condiciones` (terms) are public (`LEGAL_PATHS`
   in `auth/current.ts`, open to anonymous, pending and blocked visitors; `/privacidad/` and
   `/condiciones/` get a 308 to the bare path from `canonicalLegalPath` before the guard) for Google's consent

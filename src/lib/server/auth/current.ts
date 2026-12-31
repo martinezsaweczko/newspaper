@@ -3,6 +3,7 @@
  * users.json directory and a row loader (the cached DB lookup).
  */
 import type { CurrentUser } from '../../types.ts';
+import { CSP_REPORT_PATH } from '../http/csp.ts';
 import type { UserRow } from '../db/schema.ts';
 import { sessionId, verifyAnySession } from './session.ts';
 
@@ -71,6 +72,7 @@ const PUBLIC = new Set<string>([
 	'/auth/google',
 	'/auth/google/callback',
 	'/robots.txt',
+	CSP_REPORT_PATH, // browsers report without a session, also from /login
 	...LEGAL_PATHS
 ]);
 export const PENDING_PATH = '/pendiente';

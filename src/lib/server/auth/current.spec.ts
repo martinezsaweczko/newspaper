@@ -157,6 +157,7 @@ describe('decideAccess', () => {
 		}
 		expect(isPublic('/privacidad')).toBe(true);
 		expect(isPublic('/condiciones')).toBe(true);
+		expect(isPublic('/csp-report')).toBe(true);
 		expect(isPublic('/privacidad/otra')).toBe(false);
 		expect(isPublic('/')).toBe(false);
 	});

@@ -112,6 +112,10 @@ function create() {
 				'Chat messages sent, by direction (in = reader to admins, out = admin to reader)',
 			valueType: ValueType.INT
 		}),
+		cspReports: meter.createCounter('newspaper_csp_reports', {
+			description: 'Content-Security-Policy violations browsers reported, by directive and kind',
+			valueType: ValueType.INT
+		}),
 		pdfBytes: meter.createCounter('newspaper_pdf_bytes_sent', {
 			description: 'PDF bytes streamed to clients',
 			unit: 'By',
@@ -152,6 +156,11 @@ export function recordLogin(result: LoginResult): void {
 
 export function recordChatMessage(direction: 'in' | 'out'): void {
 	get().chatMessages.add(1, { direction });
+}
+
+/** Both values come from fixed lists (`parseCspReport`). */
+export function recordCspReport(directive: string, blocked: string): void {
+	get().cspReports.add(1, { directive, blocked });
 }
 
 export function addPdfBytes(bytes: number): void {
