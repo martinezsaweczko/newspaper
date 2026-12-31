@@ -42,8 +42,10 @@
 				<a
 					class="text-ink underline underline-offset-4"
 					href={resolve(standUrl({ date: newest.date, region: data.region }))}
-					aria-label={`Portadas de ${data.region} del ${formatDate(newest.date)}`}>{data.region}</a
+					aria-label={`Portadas de ${data.region} del ${formatDate(newest.date)}`}
 				>
+					{data.region}
+				</a>
 				· {countFrontPages(count)}{#if count > 1}, del {formatDate(oldest.date)} al {formatDate(
 						newest.date
 					)}{/if}
@@ -65,8 +67,9 @@
 									download
 									class="-ml-1 inline-flex min-h-11 items-center rounded-[6px] px-1 text-[14px] text-ink-soft underline-offset-4 hover:text-ink hover:underline sm:min-h-0"
 									aria-label={`Descargar en PDF la edición del ${formatDate(edition.date)}`}
-									>Descargar PDF</a
 								>
+									Descargar PDF
+								</a>
 							{/snippet}
 						</FrontPage>
 					</li>

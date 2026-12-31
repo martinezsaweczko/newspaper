@@ -75,8 +75,10 @@
 				<p class="text-[14px] text-ink-soft tabular-nums">
 					{summary}{#if filtered}&nbsp;· <a
 							class="text-ink underline underline-offset-4"
-							href={resolve(standUrl({ date: stand.date }))}>Ver todas</a
-						>{/if}
+							href={resolve(standUrl({ date: stand.date }))}
+						>
+							Ver todas
+						</a>{/if}
 				</p>
 			</div>
 
@@ -107,9 +109,10 @@
 						<span
 							class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 text-[14px] text-ink-soft max-sm:text-[20px]"
 							aria-disabled="true"
-							><span aria-hidden="true">‹</span>
-							<span class="max-sm:sr-only">Más antiguo</span></span
 						>
+							<span aria-hidden="true">‹</span>
+							<span class="max-sm:sr-only">Más antiguo</span>
+						</span>
 					{/if}
 
 					<label class="sr-only" for="date">Día</label>
@@ -138,9 +141,10 @@
 						<span
 							class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 text-[14px] text-ink-soft max-sm:text-[20px]"
 							aria-disabled="true"
-							><span class="max-sm:sr-only">Más reciente</span>
-							<span aria-hidden="true">›</span></span
 						>
+							<span class="max-sm:sr-only">Más reciente</span>
+							<span aria-hidden="true">›</span>
+						</span>
 					{/if}
 				</nav>
 
@@ -177,8 +181,9 @@
 						<button
 							type="submit"
 							class="h-11 rounded-[6px] bg-ink px-4 text-[14px] font-medium text-on-ink"
-							>Mostrar</button
 						>
+							Mostrar
+						</button>
 					</noscript>
 				</div>
 			</form>
@@ -204,12 +209,13 @@
 									<a
 										class="inline-flex min-h-11 items-center text-base text-ink underline underline-offset-4"
 										href={resolve(standUrl({ date: match.date, region: stand.region, q: stand.q }))}
-										><span
-											><span class="font-serif font-semibold">{match.masthead}</span> — última
-											portada:
-											{formatLongDate(match.date)}</span
-										></a
 									>
+										<span>
+											<span class="font-serif font-semibold">{match.masthead}</span> — última
+											portada:
+											{formatLongDate(match.date)}
+										</span>
+									</a>
 								</li>
 							{/each}
 						</ul>
@@ -222,9 +228,12 @@
 							{:else}
 								Nada {stand.region ? `de ${stand.region}` : ''} el {formatLongDate(stand.date)}.
 							{/if}
-							<a class="underline underline-offset-4" href={resolve(standUrl({ date: stand.date }))}
-								>Ver todas las portadas del día</a
+							<a
+								class="underline underline-offset-4"
+								href={resolve(standUrl({ date: stand.date }))}
 							>
+								Ver todas las portadas del día
+							</a>
 						</p>
 					{/if}
 				</section>

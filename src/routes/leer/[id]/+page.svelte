@@ -53,8 +53,9 @@
 					href={pdf}
 					data-sveltekit-reload
 					class="inline-flex min-h-11 items-center text-ink-soft underline-offset-4 hover:text-ink hover:underline sm:min-h-0"
-					>Abrir en el navegador</a
 				>
+					Abrir en el navegador
+				</a>
 				<a
 					href={download}
 					data-sveltekit-reload
@@ -62,8 +63,10 @@
 					class="inline-flex min-h-11 items-center text-ink underline underline-offset-4 sm:min-h-0"
 					aria-label={magazine
 						? `Descargar en PDF el número de ${short}`
-						: `Descargar en PDF la edición del ${short}`}>Descargar PDF</a
+						: `Descargar en PDF la edición del ${short}`}
 				>
+					Descargar PDF
+				</a>
 			</p>
 		</div>
 
@@ -71,16 +74,22 @@
 			<PdfReader src={pdf} label={`${data.masthead}, ${short}`}>
 				{#snippet fallback()}
 					<p class="text-[14px] text-ink-soft">
-						Puedes <a href={pdf} data-sveltekit-reload class="text-ink underline underline-offset-4"
-							>abrirla con el visor del navegador</a
+						Puedes <a
+							href={pdf}
+							data-sveltekit-reload
+							class="text-ink underline underline-offset-4"
 						>
+							abrirla con el visor del navegador
+						</a>
 						o
 						<a
 							href={download}
 							data-sveltekit-reload
 							download
-							class="text-ink underline underline-offset-4">descargarla</a
-						>.
+							class="text-ink underline underline-offset-4"
+						>
+							descargarla
+						</a>.
 					</p>
 				{/snippet}
 			</PdfReader>

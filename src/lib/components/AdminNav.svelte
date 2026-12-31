@@ -46,20 +46,23 @@
 					{#if section.id === 'usuarios' && pending > 0}
 						<span
 							class="min-w-5 flex-none rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-							>{pending}<span class="sr-only"> pendientes</span></span
 						>
+							{pending}<span class="sr-only"> pendientes</span>
+						</span>
 					{/if}
 					{#if section.id === 'revistas' && unclassified > 0}
 						<span
 							class="min-w-5 flex-none rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-							>{unclassified}<span class="sr-only"> sin clasificar</span></span
 						>
+							{unclassified}<span class="sr-only"> sin clasificar</span>
+						</span>
 					{/if}
 					{#if section.id === 'mensajes' && live.unread > 0}
 						<span
 							class="min-w-5 flex-none rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-							>{live.unread}<span class="sr-only"> sin leer</span></span
 						>
+							{live.unread}<span class="sr-only"> sin leer</span>
+						</span>
 					{/if}
 				</a>
 			</li>

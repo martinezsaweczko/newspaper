@@ -60,9 +60,9 @@
 						class="flex items-baseline justify-between border-t-[3px] border-ink pt-2 font-serif text-[20px] font-semibold"
 					>
 						{group.title}
-						<span class="font-sans text-[14px] font-normal text-ink-soft tabular-nums"
-							>{group.people.length}</span
-						>
+						<span class="font-sans text-[14px] font-normal text-ink-soft tabular-nums">
+							{group.people.length}
+						</span>
 					</h2>
 					{#if group.people.length === 0}
 						<p class="py-4 text-[14px] text-ink-soft">{group.empty}</p>
@@ -83,14 +83,17 @@
 									{#if person.admin}
 										<span
 											class="flex-none rounded-full border border-hairline px-2 text-[12px] leading-5 text-ink-soft"
-											>Admin</span
 										>
+											Admin
+										</span>
 									{:else}
 										<a
 											href={resolve(`/admin/mensajes?lector=${person.key}`)}
 											class="flex min-h-11 flex-none items-center rounded-[6px] px-2 text-[14px] text-ink underline-offset-4 hover:underline"
-											aria-label={`Escribir a ${person.name}`}>Escribir</a
+											aria-label={`Escribir a ${person.name}`}
 										>
+											Escribir
+										</a>
 									{/if}
 									<span class="sr-only">{group.id === 'online' ? 'en línea' : 'desconectado'}</span>
 								</li>

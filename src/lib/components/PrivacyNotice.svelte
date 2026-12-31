@@ -8,7 +8,7 @@
 	<span class="font-medium text-ink">Aviso de privacidad.</span> Este quiosco registra tu actividad
 	de lectura (qué periódicos abres y cuándo) y la conserva. Solo la ven quienes lo administran. Más
 	detalles en la
-	<a href={resolve('/privacidad')} class="text-ink underline underline-offset-4"
-		>Política de privacidad</a
-	>.
+	<a href={resolve('/privacidad')} class="text-ink underline underline-offset-4">
+		Política de privacidad
+	</a>.
 </p>

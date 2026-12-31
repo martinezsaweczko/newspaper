@@ -43,15 +43,16 @@
 	<tbody>
 		{#each rows as row (row.id)}
 			<tr class="border-t border-hairline align-top">
-				<td class="py-2.5 pr-4 whitespace-nowrap text-ink-soft tabular-nums"
-					>{formatDateTime(row.at)}</td
-				>
+				<td class="py-2.5 pr-4 whitespace-nowrap text-ink-soft tabular-nums">
+					{formatDateTime(row.at)}
+				</td>
 				<td class="w-full max-w-0 py-2.5 pr-4 md:w-[30%]">
 					<a
 						href={resolve(logUrl({ ...filters, usuario: row.reader.key }))}
 						class="block truncate font-medium underline-offset-4 hover:underline"
-						>{readerName(row.reader)}</a
 					>
+						{readerName(row.reader)}
+					</a>
 					{#if row.reader.email && row.reader.email !== row.reader.name}
 						<span class="block truncate text-[13px] text-ink-soft">{row.reader.email}</span>
 					{/if}
@@ -59,8 +60,10 @@
 					<span class="block text-[13px] text-ink-soft md:hidden">
 						<a
 							href={resolve(logUrl({ ...filters, periodico: row.slug }))}
-							class="text-ink underline-offset-4 hover:underline">{row.masthead}</a
+							class="text-ink underline-offset-4 hover:underline"
 						>
+							{row.masthead}
+						</a>
 						· {formatDate(row.editionDate)}{row.kind === 'download' ? ' · Descargado' : ''}
 					</span>
 				</td>
@@ -68,17 +71,18 @@
 					<a
 						href={resolve(logUrl({ ...filters, periodico: row.slug }))}
 						class="block truncate font-serif text-[16px] font-semibold underline-offset-4 hover:underline"
-						>{row.masthead}</a
 					>
+						{row.masthead}
+					</a>
 				</td>
 				<td class="hidden py-2.5 pr-4 text-ink-soft lg:table-cell">{row.region}</td>
-				<td class="hidden py-2.5 pr-4 text-right whitespace-nowrap tabular-nums md:table-cell"
-					>{formatDate(row.editionDate)}</td
-				>
+				<td class="hidden py-2.5 pr-4 text-right whitespace-nowrap tabular-nums md:table-cell">
+					{formatDate(row.editionDate)}
+				</td>
 				<td class="hidden py-2.5 whitespace-nowrap md:table-cell">
-					<span class={row.kind === 'download' ? 'text-ink' : 'text-ink-soft'}
-						>{KIND[row.kind]}</span
-					>
+					<span class={row.kind === 'download' ? 'text-ink' : 'text-ink-soft'}>
+						{KIND[row.kind]}
+					</span>
 				</td>
 			</tr>
 		{/each}

@@ -89,8 +89,9 @@
 			<span
 				aria-hidden="true"
 				class="mr-2 inline-block w-3 text-ink-soft transition-transform group-open:rotate-90"
-				>›</span
-			>Acceso de administración
+			>
+				›
+			</span>Acceso de administración
 		</summary>
 		<form method="POST" class="mt-3 flex flex-col gap-5" onsubmit={() => (submitting = true)}>
 			<input type="hidden" name="next" value={data.next} />
@@ -161,13 +162,15 @@
 		<a
 			href={resolve('/privacidad')}
 			class="-my-3 flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-			>Política de privacidad</a
 		>
+			Política de privacidad
+		</a>
 		<span aria-hidden="true">·</span>
 		<a
 			href={resolve('/condiciones')}
 			class="-my-3 flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
-			>Condiciones del servicio</a
 		>
+			Condiciones del servicio
+		</a>
 	</nav>
 </main>

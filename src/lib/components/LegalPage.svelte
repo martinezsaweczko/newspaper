@@ -69,13 +69,15 @@
 			<a
 				href={back.href}
 				class="-my-1 flex min-h-11 items-center font-medium text-ink underline underline-offset-4"
-				>{back.label}</a
 			>
+				{back.label}
+			</a>
 			<a
 				href={other.href}
 				class="-my-1 flex min-h-11 items-center text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-				>{other.label}</a
 			>
+				{other.label}
+			</a>
 		</nav>
 	</main>
 </div>

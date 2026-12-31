@@ -57,8 +57,10 @@
 					<p class="text-[14px] text-ink-soft tabular-nums">
 						{summary}{#if data.q}&nbsp;· <a
 								class="text-ink underline underline-offset-4"
-								href={resolve('/revistas')}>Ver todas</a
-							>{/if}
+								href={resolve('/revistas')}
+							>
+								Ver todas
+							</a>{/if}
 					</p>
 				{/if}
 			</div>
@@ -91,8 +93,9 @@
 						<button
 							type="submit"
 							class="ml-2 h-11 rounded-[6px] bg-ink px-4 text-[14px] font-medium text-on-ink"
-							>Buscar</button
 						>
+							Buscar
+						</button>
 					</noscript>
 				</form>
 			{/if}
@@ -118,9 +121,9 @@
 					</h2>
 					<p class="mt-2 text-base text-ink">
 						No hay ninguna revista llamada «{data.q}» entre las {countMagazines(data.titles)} del quiosco.
-						<a class="underline underline-offset-4" href={resolve('/revistas')}
-							>Ver todas las revistas</a
-						>
+						<a class="underline underline-offset-4" href={resolve('/revistas')}>
+							Ver todas las revistas
+						</a>
 					</p>
 				</section>
 			{/if}
@@ -162,8 +165,9 @@
 												{#if item.fresh}
 													<span
 														class="flex-none rounded-[4px] border border-ink px-1.5 text-[12px] leading-[18px] font-medium text-ink"
-														>Nuevo</span
 													>
+														Nuevo
+													</span>
 												{/if}
 											</p>
 											<p class="text-[13px] text-ink-soft tabular-nums">

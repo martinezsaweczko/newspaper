@@ -29,8 +29,9 @@
 <a
 	href="#main"
 	class="sr-only rounded-[6px] bg-ink px-3 py-2 text-[14px] text-on-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
-	>{skipLabel}</a
 >
+	{skipLabel}
+</a>
 <header class="pt-3 sm:pt-4">
 	<div class="flex items-center justify-between gap-4 text-[13px] text-ink-soft">
 		<div class="flex min-w-0 items-center gap-3">
@@ -43,16 +44,16 @@
 					>
 						<PresenceDot online={others > 0} />
 						<!-- A phone gets the short form; the long one stays for screen readers -->
-						<span class="whitespace-nowrap tabular-nums sm:hidden" aria-hidden="true"
-							>{others === 0 ? 'Nadie más' : `${others} en línea`}</span
-						>
-						<span class="whitespace-nowrap tabular-nums max-sm:sr-only"
-							>{others === 0
+						<span class="whitespace-nowrap tabular-nums sm:hidden" aria-hidden="true">
+							{others === 0 ? 'Nadie más' : `${others} en línea`}
+						</span>
+						<span class="whitespace-nowrap tabular-nums max-sm:sr-only">
+							{others === 0
 								? 'Nadie más en línea'
 								: others === 1
 									? '1 persona más en línea'
-									: `${others} personas más en línea`}</span
-						>
+									: `${others} personas más en línea`}
+						</span>
 					</a>
 					{#if live.unread > 0}
 						<a
@@ -61,11 +62,12 @@
 						>
 							<span
 								class="min-w-5 rounded-full bg-ink px-1.5 text-center text-[12px] leading-5 text-on-ink tabular-nums"
-								>{live.unread}</span
 							>
-							<span class="whitespace-nowrap max-sm:sr-only"
-								>{live.unread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}</span
-							>
+								{live.unread}
+							</span>
+							<span class="whitespace-nowrap max-sm:sr-only">
+								{live.unread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}
+							</span>
 						</a>
 					{/if}
 				{:else}
@@ -80,15 +82,16 @@
 		</div>
 		{#if user}
 			<div class="flex items-center gap-3">
-				<span class="hidden sm:inline"
-					>Sesión iniciada como <span class="text-ink">{user.name}</span></span
-				>
+				<span class="hidden sm:inline">
+					Sesión iniciada como <span class="text-ink">{user.name}</span>
+				</span>
 				{#if reader && user.role === 'admin'}
 					<a
 						href={resolve('/admin')}
 						class="-my-2 flex min-h-11 items-center rounded-[6px] px-2 whitespace-nowrap text-ink underline-offset-4 hover:underline"
-						>Administración</a
 					>
+						Administración
+					</a>
 				{/if}
 				<form method="POST" action="/logout">
 					<button
