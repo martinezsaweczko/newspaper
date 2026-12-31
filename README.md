@@ -286,8 +286,8 @@ texts are a plain template describing what the app stores, not legal advice.
 Every time a reader opens an edition (or downloads it with `?download=1`) the app writes one row
 to the `reading_events` table: who (the Google account, or `local_username` for a local admin),
 which edition (file path, newspaper slug, region, edition date), open or download, and when. A
-PDF viewer fetches a file in many Range chunks; only the first one (no Range, or a Range from
-byte 0) counts, and the same reader + edition + kind is recorded once per 30 minutes. A database
+PDF viewer fetches a file in many Range chunks: every one counts, whatever its Range, but the same
+reader + edition + kind gets a new row only after 30 minutes without a request. A database
 failure never breaks the PDF; it is logged once as a warning.
 
 Admins see it under **Administración**:
@@ -311,12 +311,13 @@ in the header for "an admin is online"; admins see how many others are online, a
 Conectados. It lives in the app's memory only: nothing about connections is stored, and it needs
 a single replica (each process only knows its own streams). Behind Envoy (Gateway API) give the
 route a request timeout above the default 15 s, or the stream reconnects every 15 s (harmless,
-but noisy).
+but noisy). An account may hold 20 streams at once; a further tab gets a 429 and no live updates.
 
 **Chat.** Readers get a "Mensajes" button in the bottom-right corner (with the same dot and an
 unread count) that opens a conversation with the administration. Every admin sees every
 conversation (a shared inbox) at **Administración → Mensajes**, with an unread count in the header
-and the tab; any admin can answer, and an admin can start a conversation with any approved reader.
+and the tab; any admin can answer (readers see every reply as "Administración", admins see who
+wrote it), and an admin can start a conversation with any approved reader.
 Messages arrive live over the same stream; written while nobody is online, they wait (no email or
 other notification). A new message from the other side plays a short water-drop sound (made in
 the browser, one tab at a time; mute it with the speaker button, remembered per browser). A
@@ -348,7 +349,8 @@ every existing session of that user stops working on its next request (no restar
 Cookies issued before session versions existed count as version 1 and keep working until then. Failed logins are throttled in memory over
 a 15-minute window: 5 failures per client address + username, 10 per username from any address,
 and 50 per client address across all usernames (slows password spraying without one person's typos
-locking out everyone behind the same NAT). A successful login clears that user's counters.
+locking out everyone behind the same NAT). An attempt counts before its password is checked, so
+parallel attempts cannot slip past; a successful login clears that user's counters.
 
 Behind a reverse proxy, set `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH` to the number of
 trusted proxies in front of the app (adapter-node, default 1); otherwise the throttle sees the
@@ -374,7 +376,8 @@ volume at `/data`, and publishes port 3000 (`NEWSPAPER_PORT`) plus the metrics p
 `poppler-utils`, runs as `node` and has a health check on `/login`.
 
 Plain http on a LAN works as is (the CSRF check compares the Origin and Host headers ignoring the
-scheme). Behind an https reverse proxy set `COOKIE_SECURE=true`.
+scheme). Behind an https reverse proxy set `COOKIE_SECURE=true`; it also
+sends HSTS (`Strict-Transport-Security`, one day), so browsers refuse plain http for that host.
 
 ## Observability
 
