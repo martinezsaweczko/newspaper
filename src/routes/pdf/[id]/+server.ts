@@ -2,7 +2,6 @@ import { contentDisposition, parseRange } from '#lib/server/http/range.ts';
 import { editionAttributes } from '#lib/server/library/index.ts';
 import { editionFor } from '#lib/server/magazines/index.ts';
 import { recordReading } from '#lib/server/reading/index.ts';
-import { isFirstChunk } from '#lib/server/reading/log.ts';
 import { addPdfBytes } from '#lib/server/observability/metrics.ts';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -28,13 +27,16 @@ export const GET: RequestHandler = async ({ params, request, url, locals, tracin
 		etag
 	};
 
-	// One reading per opening: the first chunk (or a revalidation), never the later Range chunks
-	// a PDF viewer fetches. Dedupe and the database live in reading/log.ts.
-	if (request.method === 'GET' && locals.user && isFirstChunk(request.headers.get('range'))) {
-		recordReading(locals.user, facts, download ? 'download' : 'open');
-	}
+	// Every served request counts, whatever its Range (`bytes=-99999999` is the whole file too);
+	// reading/log.ts makes one row of a reading's many chunks.
+	const record = () => {
+		if (request.method === 'GET' && locals.user) {
+			recordReading(locals.user, facts, download ? 'download' : 'open');
+		}
+	};
 
 	if (request.headers.get('if-none-match') === etag) {
+		record();
 		return new Response(null, { status: 304, headers });
 	}
 
@@ -50,6 +52,7 @@ export const GET: RequestHandler = async ({ params, request, url, locals, tracin
 		});
 	}
 
+	record();
 	const [start, end] = range.kind === 'partial' ? [range.start, range.end] : [0, size - 1];
 	const length = size === 0 ? 0 : end - start + 1;
 	const body =
