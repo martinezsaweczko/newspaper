@@ -20,11 +20,26 @@
 	} = $props();
 
 	let failed = $state(false);
+	/** Extra tries after an error: the server answers 503 when too many front pages are waiting. */
+	const MAX_RETRIES = 2;
+	let retries = $state(0);
 	let img: HTMLImageElement | undefined = $state();
 
 	// An SSR'd image may fail before hydration attaches onerror.
 	$effect(() => {
 		if (img && img.complete && img.naturalWidth === 0) failed = true;
+	});
+
+	$effect(() => {
+		if (!failed || retries >= MAX_RETRIES) return;
+		const timer = setTimeout(
+			() => {
+				retries += 1;
+				failed = false;
+			},
+			5000 * (retries + 1) + Math.random() * 2000
+		);
+		return () => clearTimeout(timer);
 	});
 
 	const magazine = $derived(edition.collection === 'magazine');
@@ -62,7 +77,7 @@
 			{:else}
 				<img
 					bind:this={img}
-					src={resolve('/thumb/[id]', { id: edition.id })}
+					src={resolve('/thumb/[id]', { id: edition.id }) + (retries ? `?r=${retries}` : '')}
 					{alt}
 					width="640"
 					height="900"

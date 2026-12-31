@@ -1,3 +1,4 @@
+import { cacheControl } from '#lib/server/http/cache.ts';
 import { contentDisposition, parseRange } from '#lib/server/http/range.ts';
 import { editionAttributes } from '#lib/server/library/index.ts';
 import { editionFor } from '#lib/server/magazines/index.ts';
@@ -22,7 +23,7 @@ export const GET: RequestHandler = async ({ params, request, url, locals, tracin
 		'content-type': 'application/pdf',
 		'accept-ranges': 'bytes',
 		'content-disposition': contentDisposition(disposition, edition.name),
-		'cache-control': 'private, max-age=3600',
+		'cache-control': cacheControl(edition.collection, 'pdf'),
 		'last-modified': mtime.toUTCString(),
 		etag
 	};

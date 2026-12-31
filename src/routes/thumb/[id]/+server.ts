@@ -2,6 +2,8 @@ import { editionAttributes, thumbnailer } from '#lib/server/library/index.ts';
 import { editionFor } from '#lib/server/magazines/index.ts';
 import { recordFrontPageViewed, recordThumbnail } from '#lib/server/observability/metrics.ts';
 import { withSpan } from '#lib/server/observability/trace.ts';
+import { ThumbnailerBusy } from '#lib/server/thumbs.ts';
+import { cacheControl } from '#lib/server/http/cache.ts';
 import { readFile } from 'node:fs/promises';
 import type { RequestHandler } from './$types';
 
@@ -29,6 +31,13 @@ export const GET: RequestHandler = async ({ params, request, locals, tracing }) 
 		recordThumbnail(thumb.cached ? 'hit' : 'miss', seconds());
 	} catch (err) {
 		recordThumbnail('error', seconds());
+		if (err instanceof ThumbnailerBusy) {
+			// the page asks again by itself (FrontPage.svelte)
+			return new Response('Hay muchas portadas en cola. Inténtalo en unos segundos.', {
+				status: 503,
+				headers: { 'cache-control': 'no-store', 'retry-after': '5' }
+			});
+		}
 		console.warn(`[thumb] ${edition.rel}: ${(err as Error).message}`);
 		return new Response('Portada no disponible', {
 			status: 502,
@@ -38,7 +47,7 @@ export const GET: RequestHandler = async ({ params, request, locals, tracing }) 
 
 	const etag = `"${thumb.key.slice(0, 32)}"`;
 	const headers = {
-		'cache-control': 'private, max-age=86400',
+		'cache-control': cacheControl(edition.collection, 'cover'),
 		etag
 	};
 	if (request.headers.get('if-none-match') === etag) {
