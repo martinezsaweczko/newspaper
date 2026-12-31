@@ -70,19 +70,24 @@ See README.md for the product overview, configuration and deploy.
   one appears. The app never reads telegram-download's database.
   `/revistas` is the rack (`magazines/rack.ts`: newest issue per title, grouped by month, «Nuevo»
   for an issue whose mtime is under 7 days, none when every title is), `/revistas/[slug]` the issues.
-- **Adult titles** (`magazines/`): flag per title slug in `magazine_titles` (`adult` null =
-  unclassified = shown to everyone; `source` `ai` | `admin`, admin is final and the AI never
-  overwrites it). Readers see adult titles only with `users.adult_allowed` (admins always:
-  `CurrentUser.adult`); `editionFor`/`magazinesFor` (`magazines/index.ts`) gate every route, so an
-  adult title is 404 on `/pdf`, `/thumb`, `/leer`, `/revistas/[slug]`. Flags are cached 10 s
-  (`createAdultFlags`, last good value kept; no flags ever read = no magazines for those readers).
+- **Adult titles** (`magazines/`): the AI checks every issue (`magazine_files.adult`, for that
+  version of the file under that title; a new version or title starts over) and `titleOutcomes`
+  (`verdicts.ts`) sums them up per slug in `magazine_titles` (any adult issue = adult; `adult` null
+  = unclassified; `source` `ai` | `admin`, admin is final and the AI never overwrites it). Readers
+  without `users.adult_allowed` (admins always have it: `CurrentUser.adult`) get an issue only when
+  `standingOf` (`access.ts`) says `open`: title open AND that file checked and not adult. **Fail
+  closed**: unclassified, unchecked, unnamed or unreadable = hidden. An admin's «Para todos» covers
+  the files with `titled_at` ≤ `reviewed_at`; later ones need their own check. Without
+  `AI_BASE_URL` the title's flag alone decides. `editionFor`/`magazinesFor` (`magazines/index.ts`)
+  gate every route, so a hidden issue is 404 on `/pdf`, `/thumb`, `/leer`, `/revistas/[slug]`.
+  Flags are cached 10 s (`createGateCache`, last good value kept; never read = no magazines).
   `titleSync` (init, every 60 s, rack loads) names new files first, then records seen titles
   (never those of files still waiting for a name), drops undecided titles gone from the folder
-  (`pruneTitles`) and, with `AI_BASE_URL` (OpenAI-
-  compatible, text only: it rejects image parts, ignores `response_format`), classifies 5 a run
-  from the title + `pdftotext` of 4 pages (≤4000 characters); failures retry after 6 h.
-  The AI's answer applies at once (no accept step); `/admin/revistas` lists titles by current
-  state (Solo adultos / Para todos / Sin clasificar) and lets an admin overrule any of them (final);
+  (`pruneTitles`) and, with `AI_BASE_URL` (OpenAI-compatible, text only: it rejects image parts,
+  ignores `response_format`), checks 5 issues a run (`issuesForAi`: every title's newest first)
+  from title + file name + `pdftotext` of 4 pages (≤4000 characters, untrusted: evidence, never
+  instructions); failures retry after 6 h. `/admin/revistas` lists titles by current state (Solo
+  adultos / Para todos / Sin clasificar) with the issues held back, and lets an admin overrule;
   the nav pill counts the unclassified (`titlesUnclassified`). `/admin/usuarios` sets
   `allow-adult`/`deny-adult` (readers only, no session bump).
 - **Ignore list**: `ignore.json` in `DATA_DIR` (created empty from `src/lib/server/ignore.default.json`,
