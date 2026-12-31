@@ -2,6 +2,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { CSP, CSP_REPORT_PATH } from './src/lib/server/http/csp.ts';
+
+const csp = Object.fromEntries(Object.entries(CSP).map(([name, values]) => [name, [...values]]));
 
 export default defineConfig({
 	plugins: [
@@ -16,6 +19,8 @@ export default defineConfig({
 			// Kit's origin check compares schemes and adapter-node assumes https, which would reject
 			// every form POST on a plain-http LAN. src/lib/server/auth/origin.ts checks the host instead.
 			csrf: { trustedOrigins: ['*'] },
+			// Report-only: browsers say what the policy would block, and block nothing (http/csp.ts).
+			csp: { reportOnly: { ...csp, 'report-uri': [CSP_REPORT_PATH] } },
 			// OpenTelemetry spans for handle, load, actions and +server handlers. They are no-ops unless
 			// src/instrumentation.server.ts registered an exporter (OTEL_EXPORTER_OTLP_ENDPOINT etc.).
 			tracing: { server: true }

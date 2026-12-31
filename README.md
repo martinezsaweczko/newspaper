@@ -392,6 +392,11 @@ Plain http on a LAN works as is (the CSRF check compares the Origin and Host hea
 scheme). Behind an https reverse proxy set `COOKIE_SECURE=true`; it also
 sends HSTS (`Strict-Transport-Security`, one day), so browsers refuse plain http for that host.
 
+Pages carry a Content-Security-Policy in **report-only** mode: nothing is blocked, and browsers
+report to `/csp-report` what would be. Each kind of report is logged once an hour (`[csp] …`, never
+with a URL) and counted in `newspaper_csp_reports_total`. `extension` comes from the reader's own
+browser extensions and can be ignored.
+
 ## Observability
 
 Two independent parts, both started from `src/instrumentation.server.ts` (which SvelteKit loads
@@ -428,22 +433,23 @@ before the app; `vite build` never runs it):
 Exposed series (labels are low-cardinality: never users, emails, ids or file names;
 `newspaper` is the masthead slug, bounded by the mastheads in the folder):
 
-| Metric                                        | Type      | Labels                                                                                          |
-| --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `http_server_request_duration_seconds`        | histogram | `http_route` (route id, e.g. `/thumb/[id]`), `http_request_method`, `http_response_status_code` |
-| `newspaper_thumbnail_renders_total`           | counter   | `result` = `hit` (disk cache), `miss` (rendered), `error`                                       |
-| `newspaper_thumbnail_render_duration_seconds` | histogram | `result`                                                                                        |
-| `newspaper_logins_total`                      | counter   | `result` = `success`, `failure`, `throttled`                                                    |
-| `newspaper_editions`                          | gauge     | `collection` = `newspaper`, `magazine`: editions found by the last folder scan                  |
-| `newspaper_pdf_bytes_sent_total`              | counter   | PDF bytes streamed                                                                              |
-| `newspaper_page_views_total`                  | counter   | `route` (route id): 2xx GETs of HTML pages and their client-side navigations (`__data.json`)    |
-| `newspaper_editions_opened_total`             | counter   | `newspaper`, `region`, `kind` = `open`, `download`; the rows the reading log records (deduped)  |
-| `newspaper_front_pages_viewed_total`          | counter   | `newspaper`, `region`: front pages served with 200 (cache hits and fresh renders)               |
-| `newspaper_users`                             | gauge     | `status` = `pending`, `approved`, `blocked` (Google accounts)                                   |
-| `newspaper_readers_active`                    | gauge     | `window` = `1d`, `7d`, `30d`: distinct readers with an opening in the window                    |
-| `newspaper_chat_connections`                  | gauge     | Open live streams (`/chat/stream`), one per open signed-in tab                                  |
-| `newspaper_users_online`                      | gauge     | `role` = `user`, `admin`: people online now (from memory, not the database)                     |
-| `newspaper_chat_messages_total`               | counter   | `direction` = `in` (reader to admins), `out` (admin to reader)                                  |
+| Metric                                        | Type      | Labels                                                                                                                                              |
+| --------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `http_server_request_duration_seconds`        | histogram | `http_route` (route id, e.g. `/thumb/[id]`), `http_request_method`, `http_response_status_code`                                                     |
+| `newspaper_thumbnail_renders_total`           | counter   | `result` = `hit` (disk cache), `miss` (rendered), `error`                                                                                           |
+| `newspaper_thumbnail_render_duration_seconds` | histogram | `result`                                                                                                                                            |
+| `newspaper_logins_total`                      | counter   | `result` = `success`, `failure`, `throttled`                                                                                                        |
+| `newspaper_editions`                          | gauge     | `collection` = `newspaper`, `magazine`: editions found by the last folder scan                                                                      |
+| `newspaper_pdf_bytes_sent_total`              | counter   | PDF bytes streamed                                                                                                                                  |
+| `newspaper_page_views_total`                  | counter   | `route` (route id): 2xx GETs of HTML pages and their client-side navigations (`__data.json`)                                                        |
+| `newspaper_editions_opened_total`             | counter   | `newspaper`, `region`, `kind` = `open`, `download`; the rows the reading log records (deduped)                                                      |
+| `newspaper_front_pages_viewed_total`          | counter   | `newspaper`, `region`: front pages served with 200 (cache hits and fresh renders)                                                                   |
+| `newspaper_users`                             | gauge     | `status` = `pending`, `approved`, `blocked` (Google accounts)                                                                                       |
+| `newspaper_readers_active`                    | gauge     | `window` = `1d`, `7d`, `30d`: distinct readers with an opening in the window                                                                        |
+| `newspaper_chat_connections`                  | gauge     | Open live streams (`/chat/stream`), one per open signed-in tab                                                                                      |
+| `newspaper_users_online`                      | gauge     | `role` = `user`, `admin`: people online now (from memory, not the database)                                                                         |
+| `newspaper_chat_messages_total`               | counter   | `direction` = `in` (reader to admins), `out` (admin to reader)                                                                                      |
+| `newspaper_csp_reports_total`                 | counter   | `directive`, `blocked` = `inline`, `eval`, `data`, `blob`, `same-origin`, `other-origin`, `extension` (sent by browsers, so anybody can inflate it) |
 
 The users and readers gauges come from the database through a cached query: at most one every 60 s (a failed one
 counts too, so a down database is not queried on every scrape), and a scrape waits at most 2 s for
