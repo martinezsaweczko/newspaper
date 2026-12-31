@@ -248,7 +248,8 @@ reinstall with `npx skills add <source>`). `DESIGN.md` is the source of truth fo
 
 ## Container
 
-Multi-stage `Containerfile` (node:24-slim + poppler-utils, runs as `node`, HEALTHCHECK on `/login`,
+Multi-stage `Containerfile` (node:24-trixie-slim pinned by digest + `apt-get upgrade` + poppler-utils,
+no npm in the final image: `node scripts/user.ts …` inside it, runs as `node`, HEALTHCHECK on `/login`,
 port 3000). `compose.yaml` mounts the shared folder read-only at `/newspapers` and a named volume
 at `/data`; config in `.env` (see `.env.example`).
 
@@ -270,8 +271,13 @@ at `/data`; config in `.env` (see `.env.example`).
   `podman healthcheck run`, `:9464/metrics` with `newspaper_editions_opened_total`; logs on
   failure) and pushes `ghcr.io/<owner>/<repo>` tagged X.Y.Z / X.Y / latest; job
   `release` runs `gh release create --generate-notes`.
-- Workflows cannot run locally: run `scripts/smoke-image.sh localhost/newspaper:smoke` after a
-  local `podman build --format docker -t newspaper:smoke .` instead.
+- Supply chain: actions are pinned by commit SHA and images by digest; `.github/dependabot.yml`
+  proposes updates weekly. `ci.yml` runs `npm audit --omit=dev --audit-level=high`. The composite
+  action `.github/actions/image` (build, smoke test, `scripts/scan-image.sh` with Trivy: fails on
+  high/critical with a fix) runs on every pull request and push to `main` (job `image-check`) and
+  before publishing a tag; `scan.yml` scans the published image and the dependencies every Monday.
+- Workflows cannot run locally: run `scripts/smoke-image.sh localhost/newspaper:smoke` and
+  `scripts/scan-image.sh localhost/newspaper:smoke` after a local `podman build --format docker -t newspaper:smoke .` instead.
 
 ## Gotchas
 

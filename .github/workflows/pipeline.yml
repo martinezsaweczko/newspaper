@@ -1,9 +1,10 @@
 name: CI/CD
 
-# Entry workflow. Pull requests and pushes to main: tests only (pushes to main also refresh the
-# coverage badge on the orphan `badges` branch).
+# Entry workflow. Pull requests and pushes to main: tests, and the container built, smoke-tested and
+# scanned but not published (pushes to main also refresh the coverage badge on the orphan `badges`
+# branch).
 # Semantic version tags (vX.Y.Z) on main: tests, then the container is built with podman,
-# smoke-tested against a MySQL container (auto-migrate, login, /admin, a rendered front page, a
+# scanned, smoke-tested against a MySQL container (auto-migrate, login, /admin, a rendered front page, a
 # reading_events row for an opened PDF, healthcheck, /metrics) and published to GHCR tagged with
 # that version, and a GitHub Release is created.
 on:
@@ -14,7 +15,8 @@ on:
 
 concurrency:
   group: pipeline-${{ github.ref }}
-  cancel-in-progress: true
+  # never half-way through publishing a release
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -74,8 +76,21 @@ jobs:
           git -c "http.extraheader=AUTHORIZATION: basic ${auth}" \
             push --force "${SERVER_URL}/${REPOSITORY}.git" HEAD:refs/heads/badges
 
+  image-check:
+    # The release's own build, smoke test and scan, before anything is merged or tagged.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/image
+        with:
+          version: dev
+
   image:
-    # The container is only created for a semantic version tag (vX.Y.Z) that points at a commit on main.
+    # The container is only published for a semantic version tag (vX.Y.Z) that points at a commit on main.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
     runs-on: ubuntu-latest
@@ -86,8 +101,9 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Check the tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
@@ -99,29 +115,13 @@ jobs:
           echo "MINOR=$(echo "$version" | cut -d. -f1,2)" >> "$GITHUB_ENV"
           # GHCR needs a lower-case repository name.
           echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
-      # The smoke test runs scripts/make-samples.mjs on the runner.
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/image
         with:
-          node-version-file: .nvmrc
-      # Podman builds OCI images by default, which silently drop HEALTHCHECK: --format docker keeps it.
-      - name: Build image with podman (loaded locally, not pushed yet)
-        run: |
-          podman build --format docker -f Containerfile \
-            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
-            --label org.opencontainers.image.revision="${GITHUB_SHA}" \
-            --label org.opencontainers.image.version="${VERSION}" \
-            --label org.opencontainers.image.title="newspaper" \
-            -t newspaper:smoke .
-      # MySQL 8.4 and the app on a private podman network, synthetic editions mounted read-only, a
-      # local admin made with the image's CLI, then: tables created by the auto-migrate (SHOW
-      # TABLES), /login 200 without the Google button, /auth/google 404, login cookie, /admin 200,
-      # /thumb/<id> image/jpeg (poppler is in the image), /pdf/<id> writes a reading_events row,
-      # HEALTHCHECK, and :9464/metrics with newspaper_editions_opened_total. The script prints the
-      # container logs when a check fails and removes its containers, network and volume.
-      - name: Smoke test the image
-        run: scripts/smoke-image.sh localhost/newspaper:smoke
+          version: ${{ env.VERSION }}
       - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Push image (version, major.minor, latest)
         run: |
           set -eu
@@ -138,7 +138,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

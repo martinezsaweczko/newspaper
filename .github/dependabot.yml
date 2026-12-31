@@ -1,0 +1,46 @@
+# Weekly update pull requests, tested by the pipeline like any other. `cooldown` waits a week before
+# proposing a new release (hijacked ones are usually caught within days); security updates do not wait.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # follows the Node version in .nvmrc
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/image]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Containerfile (Node) and the vulnerability scanner
+  - package-ecosystem: docker
+    directories: [/, /.github/trivy]
+    schedule: { interval: weekly }
+    ignore:
+      # a new Node major is a decision: .nvmrc, engines and the image move together
+      - dependency-name: '*node'
+        update-types: ['version-update:semver-major']
+
+  # compose.yaml (MySQL)
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      # stay on the 8.4 LTS line
+      - dependency-name: '*mysql'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

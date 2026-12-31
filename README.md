@@ -369,7 +369,7 @@ proxy's address, or a client-spoofed one.
 cp .env.example .env            # SESSION_SECRET, NEWSPAPER_HOST_DIR, MYSQL_*PASSWORD, GOOGLE_*, PUBLIC_ORIGIN, ADMIN_EMAILS
 podman build --format docker -t newspaper .    # or: docker build -t newspaper .
 podman compose up -d                            # db first (healthy), then the app
-podman compose exec newspaper npm run user:add -- ana   # optional local admin
+podman compose exec newspaper node scripts/user.ts add ana   # optional local admin
 ```
 
 `compose.yaml` runs two services. `db` is MySQL 8.4 with the named volume `newspaper-db`,
@@ -379,8 +379,9 @@ start: they are fixed when the volume is created. `newspaper` starts once the da
 reaches it as `db:3306` (compose sets its `DATABASE_URL`) and applies pending migrations on start.
 It mounts the host folder `NEWSPAPER_HOST_DIR` read-only at `/newspapers` and a named
 volume at `/data`, and publishes port 3000 (`NEWSPAPER_PORT`) plus the metrics port 9464 on
-`127.0.0.1` only (see [Observability](#observability)). The image is `node:24-slim` with
-`poppler-utils`, runs as `node` and has a health check on `/login`.
+`127.0.0.1` only (see [Observability](#observability)). The image is `node:24-trixie-slim`
+(pinned by digest) with Debian's pending updates and `poppler-utils`; it has no `npm`, so inside it the
+user commands are `node scripts/user.ts add|remove|logout-all <name>`. It runs as `node` and has a health check on `/login`.
 
 Plain http on a LAN works as is (the CSRF check compares the Origin and Host headers ignoring the
 scheme). Behind an https reverse proxy set `COOKIE_SECURE=true`; it also
