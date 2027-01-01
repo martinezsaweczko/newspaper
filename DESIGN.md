@@ -152,6 +152,8 @@ Two faces, both self-hosted from npm (`@fontsource-variable/*`), no external req
 - Dashboard (`/admin`): the KPI strip is one container split by hairlines into three columns
   (Hoy / Últimos 7 días / Últimos 30 días), figures in Newsreader, no tiles or icons; section heads
   reuse the region head (3px ink rule, serif `h2`) with the period right-aligned in grey.
+- `SaveToBooks.svelte` — «Guardar en Libros» under the reader's download link, iPhone and iPad only:
+  a text link, then «Descargando N %» with «Cancelar», then the ink button «Abrir Compartir».
 - `GoogleButton.svelte` — the standard Google button (the 20px four-colour "G", 12px gap, the
   label in Geist 500 since Roboto is not shipped, 48px tall, 6px radius, full width), used on
   `/login` for "Iniciar sesión con Google" and, under "¿No tienes cuenta?", "Registrarse con

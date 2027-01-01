@@ -186,6 +186,9 @@ See README.md for the product overview, configuration and deploy.
   canvases drawn only near the viewport and freed when they leave it; zoom keeps the reading
   position. Falls back to links to the browser viewer and the download if pdf.js fails. The first
   (no-Range) request still records the opening in the reading log.
+- «Guardar en Libros» (`SaveToBooks.svelte`, `#lib/share-pdf.ts`) on `/leer/[id]`, iPhone and iPad only:
+  a site cannot add to Apple Books, so it downloads the PDF into memory (150 MB at most) and a second
+  tap opens the Share menu (`navigator.share` needs a fresh tap after a long download).
 - Presence: `/chat/stream` is a Server-Sent Events endpoint (`chat/sse.ts`: retry hint, `: ping`
   every 20 s, `check` re-resolves the session cookie via `sessionUser` before each ping and ends
   the stream on a block, role change or sign-out everywhere). `chat/presence.ts` (pure, in memory,
