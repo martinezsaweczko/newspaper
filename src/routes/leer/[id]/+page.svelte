@@ -1,7 +1,9 @@
 <script lang="ts">
 	import PdfReader from '#lib/components/PdfReader.svelte';
+	import SaveToBooks from '#lib/components/SaveToBooks.svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import { formatIssueDate, formatIssueShort } from '#lib/format/date.ts';
+	import { pdfFileName } from '#lib/share-pdf.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -48,26 +50,31 @@
 				</h1>
 				<p class="text-[14px] text-ink-soft">{dateline} · {data.region}</p>
 			</div>
-			<p class="flex gap-4 text-[14px]">
-				<a
-					href={pdf}
-					data-sveltekit-reload
-					class="inline-flex min-h-11 items-center text-ink-soft underline-offset-4 hover:text-ink hover:underline sm:min-h-0"
-				>
-					Abrir en el navegador
-				</a>
-				<a
-					href={download}
-					data-sveltekit-reload
-					download
-					class="inline-flex min-h-11 items-center text-ink underline underline-offset-4 sm:min-h-0"
-					aria-label={magazine
-						? `Descargar en PDF el número de ${short}`
-						: `Descargar en PDF la edición del ${short}`}
-				>
-					Descargar PDF
-				</a>
-			</p>
+			<div class="flex flex-col sm:items-end">
+				<p class="flex gap-4 text-[14px]">
+					<a
+						href={pdf}
+						data-sveltekit-reload
+						class="inline-flex min-h-11 items-center text-ink-soft underline-offset-4 hover:text-ink hover:underline sm:min-h-0"
+					>
+						Abrir en el navegador
+					</a>
+					<a
+						href={download}
+						data-sveltekit-reload
+						download
+						class="inline-flex min-h-11 items-center text-ink underline underline-offset-4 sm:min-h-0"
+						aria-label={magazine
+							? `Descargar en PDF el número de ${short}`
+							: `Descargar en PDF la edición del ${short}`}
+					>
+						Descargar PDF
+					</a>
+				</p>
+				{#key data.id}
+					<SaveToBooks href={download} name={pdfFileName(data.masthead, short)} />
+				{/key}
+			</div>
 		</div>
 
 		{#key data.id}
